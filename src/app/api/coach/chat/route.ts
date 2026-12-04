@@ -1,7 +1,7 @@
 import { AI_CONFIG } from "@/config/ai";
 import { ChatRequestSchema } from "@/coach/context";
-import { consumeQuota, readJson, requireUser } from "@/coach/server/access";
-import { describeApiError, getAnthropic } from "@/coach/server/anthropic";
+import { consumeQuota, noSharedKeyResponse, readJson, requireUser, userApiKey } from "@/coach/server/access";
+import { describeApiError, getAnthropic, hasSharedKey } from "@/coach/server/anthropic";
 import { buildChatMessages } from "@/coach/server/chat";
 import { baseParams } from "@/coach/server/review";
 
@@ -20,10 +20,16 @@ export async function POST(request: Request) {
     return Response.json({ error: "Некоректні дані чату.", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   }
 
-  const denied = await consumeQuota(auth.supabase, "chat");
-  if (denied) return denied;
+  // Власний ключ користувача — без ліміту (витрачаються його кредити); інакше спільний ключ із денним лімітом.
+  const own = userApiKey(request);
+  if ("response" in own) return own.response;
+  if (!own.key) {
+    if (!hasSharedKey()) return noSharedKeyResponse();
+    const denied = await consumeQuota(auth.supabase, "chat");
+    if (denied) return denied;
+  }
 
-  const client = getAnthropic();
+  const client = getAnthropic(own.key ?? undefined);
   const encoder = new TextEncoder();
   let stream;
   try {
@@ -33,7 +39,7 @@ export async function POST(request: Request) {
       messages: buildChatMessages(parsed.data),
     });
   } catch (err) {
-    const { status, message } = describeApiError(err);
+    const { status, message } = describeApiError(err, Boolean(own.key));
     return Response.json({ error: message }, { status });
   }
 
@@ -53,7 +59,7 @@ export async function POST(request: Request) {
         }
       } catch (err) {
         console.error("coach chat failed", err);
-        controller.enqueue(encoder.encode(`\n\n[Помилка: ${describeApiError(err).message}]`));
+        controller.enqueue(encoder.encode(`\n\n[Помилка: ${describeApiError(err, Boolean(own.key)).message}]`));
       } finally {
         controller.close();
       }

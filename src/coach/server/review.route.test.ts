@@ -2,11 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeCoachContext } from "@/test/fixtures";
 
 const create = vi.fn();
+const getAnthropic = vi.fn<(key?: string) => unknown>(() => ({ beta: { messages: { create } } }));
 vi.mock("@/coach/server/anthropic", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./anthropic")>();
   return {
     ...actual,
-    getAnthropic: () => ({ beta: { messages: { create } } }),
+    getAnthropic: (key?: string) => getAnthropic(key),
     getSystemPrompt: () => "SYSTEM",
   };
 });
@@ -42,10 +43,12 @@ function toolMessage(input: unknown, stop = "tool_use") {
   };
 }
 
-function req(body: unknown) {
+const OWN_KEY = "sk-ant-api03-" + "x".repeat(40);
+
+function req(body: unknown, extra: Record<string, string> = {}) {
   return new Request("http://localhost/api/coach/review", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...extra },
     body: JSON.stringify(body),
   });
 }
@@ -54,6 +57,8 @@ describe("POST /api/coach/review", () => {
   beforeEach(() => {
     create.mockReset();
     rpc.mockClear();
+    getAnthropic.mockClear();
+    process.env.ANTHROPIC_API_KEY = "shared-test-key";
     auth.user = { id: "u1" };
     auth.quota = { allowed: true, remaining: 2, limit: 3 };
   });
@@ -123,5 +128,40 @@ describe("POST /api/coach/review", () => {
     create.mockResolvedValueOnce({ model: "m", stop_reason: "refusal", content: [] });
     const res = await POST(req({ context: makeCoachContext() }));
     expect(res.status).toBe(422);
+  });
+
+  it("власний ключ: використовується для запиту, ліміт не списується", async () => {
+    create.mockResolvedValueOnce(toolMessage(goodReview));
+    const res = await POST(req({ context: makeCoachContext() }, { "x-anthropic-key": OWN_KEY }));
+    expect(res.status).toBe(200);
+    expect(getAnthropic).toHaveBeenCalledWith(OWN_KEY);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("власний ключ працює навіть коли ліміт вичерпано", async () => {
+    auth.quota = { allowed: false, remaining: 0, limit: 3 };
+    create.mockResolvedValueOnce(toolMessage(goodReview));
+    const res = await POST(req({ context: makeCoachContext() }, { "x-anthropic-key": OWN_KEY }));
+    expect(res.status).toBe(200);
+  });
+
+  it("ключ неправильного формату → 400 без виклику API", async () => {
+    const res = await POST(req({ context: makeCoachContext() }, { "x-anthropic-key": "hello" }));
+    expect(res.status).toBe(400);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("без спільного й без власного ключа → 503 з порадою додати ключ", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const res = await POST(req({ context: makeCoachContext() }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/Налаштуваннях/);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("спільний ключ: клієнт без власного ключа", async () => {
+    create.mockResolvedValueOnce(toolMessage(goodReview));
+    await POST(req({ context: makeCoachContext() }));
+    expect(getAnthropic).toHaveBeenCalledWith(undefined);
   });
 });

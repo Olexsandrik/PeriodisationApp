@@ -55,3 +55,25 @@ export async function readJson(request: Request, maxBytes: number): Promise<{ ok
     return { ok: false, response: Response.json({ error: "Некоректний JSON." }, { status: 400 }) };
   }
 }
+
+export const AI_KEY_HEADER = "x-anthropic-key";
+
+/**
+ * Власний ключ користувача із заголовка запиту (або null). Формат перевіряється, щоб не пересилати сміття;
+ * ключ ніде не зберігається і не логується.
+ */
+export function userApiKey(request: Request): { key: string | null } | { response: Response } {
+  const raw = request.headers.get(AI_KEY_HEADER)?.trim();
+  if (!raw) return { key: null };
+  if (!/^sk-ant-[A-Za-z0-9_-]{20,200}$/.test(raw)) {
+    return { response: Response.json({ error: "Ключ Claude API має інший формат (очікується sk-ant-…)." }, { status: 400 }) };
+  }
+  return { key: raw };
+}
+
+export function noSharedKeyResponse() {
+  return Response.json(
+    { error: "Щоб користуватися тренером, додайте свій ключ Claude API в Налаштуваннях." },
+    { status: 503 },
+  );
+}

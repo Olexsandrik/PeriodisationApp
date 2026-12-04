@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { AvatarPicker } from "@/components/Avatar";
+import { ImportLocalCard } from "@/components/ImportLocalCard";
 import {
   AthleteFields,
   CompetitionFields,
@@ -18,6 +19,7 @@ import {
 } from "@/components/profile/fields";
 import { Button, ErrorNote, Loading, ProgressBar } from "@/components/ui";
 import { getRepositories } from "@/data";
+import { hasLocalData } from "@/data/importLocal";
 import type { Profile } from "@/domain/entities";
 import { generateAndSavePlan } from "@/lib/app";
 import { useAsync } from "@/lib/useAsync";
@@ -83,10 +85,16 @@ export default function OnboardingPage() {
     const repos = getRepositories();
     const [profile, plan] = await Promise.all([repos.profile.get(), repos.plans.getActive()]);
     if (plan) router.replace("/today");
-    return { profile, hasPlan: Boolean(plan) };
+    const canImport = !profile && (await hasLocalData().catch(() => false));
+    return { profile, hasPlan: Boolean(plan), canImport };
   });
   if (loading || !data || data.hasPlan) return <Loading />;
-  return <Wizard initial={data.profile ?? EMPTY_PROFILE} />;
+  return (
+    <>
+      {data.canImport && <ImportLocalCard onDone={() => router.replace("/today")} />}
+      <Wizard initial={data.profile ?? EMPTY_PROFILE} />
+    </>
+  );
 }
 
 function Wizard({ initial }: { initial: ProfileDraft }) {
