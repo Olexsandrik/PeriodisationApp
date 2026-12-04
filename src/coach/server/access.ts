@@ -8,17 +8,27 @@ const LIMIT_MESSAGES: Record<CoachCallKind, string> = {
   chat: "Ліміт повідомлень тренеру на сьогодні вичерпано (30 на день). Спробуйте завтра.",
 };
 
+type ServerSupabase = Awaited<ReturnType<typeof createServerSupabase>>;
+
 /**
- * Доступ до тренера: лише для користувача з активною сесією Supabase, і в межах денного ліміту.
- * Ліміт списується атомарно в базі (consume_coach_quota), тож його не обійти з браузера.
- * Повертає Response з помилкою або null, якщо виклик дозволено.
+ * Крок 1: лише для користувача з активною сесією Supabase.
+ * Повертає клієнт від імені користувача або Response 401.
  */
-export async function authorizeCoach(kind: CoachCallKind): Promise<Response | null> {
+export async function requireUser(): Promise<{ supabase: ServerSupabase } | { response: Response }> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) {
-    return Response.json({ error: "Увійдіть в акаунт, щоб користуватися тренером." }, { status: 401 });
+    return { response: Response.json({ error: "Увійдіть в акаунт, щоб користуватися тренером." }, { status: 401 }) };
   }
+  return { supabase };
+}
+
+/**
+ * Крок 2 (після валідації запиту): списує один виклик із денного ліміту.
+ * Ліміт рахується атомарно в базі (consume_coach_quota), тож його не обійти з браузера.
+ * Повертає Response з помилкою або null, якщо виклик дозволено.
+ */
+export async function consumeQuota(supabase: ServerSupabase, kind: CoachCallKind): Promise<Response | null> {
   const quota = await supabase.rpc("consume_coach_quota", { kind });
   if (quota.error) {
     console.error("coach quota failed", quota.error);

@@ -1,6 +1,6 @@
 import { AI_CONFIG } from "@/config/ai";
 import { ReviewRequestSchema } from "@/coach/context";
-import { authorizeCoach, readJson } from "@/coach/server/access";
+import { consumeQuota, readJson, requireUser } from "@/coach/server/access";
 import { describeApiError, getAnthropic } from "@/coach/server/anthropic";
 import { CoachOutputError, CoachRefusalError, runReview } from "@/coach/server/review";
 
@@ -8,6 +8,9 @@ export const maxDuration = 120;
 
 /** Розбір тижня / тренування. Викликається лише вручну з кнопки в застосунку. */
 export async function POST(request: Request) {
+  const auth = await requireUser();
+  if ("response" in auth) return auth.response;
+
   const body = await readJson(request, AI_CONFIG.maxRequestBytes);
   if (!body.ok) return body.response;
 
@@ -16,7 +19,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "Некоректні дані для розбору.", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   }
 
-  const denied = await authorizeCoach("review");
+  const denied = await consumeQuota(auth.supabase, "review");
   if (denied) return denied;
 
   try {
