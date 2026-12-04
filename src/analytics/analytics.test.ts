@@ -89,3 +89,28 @@ describe("e1rmForLimits", () => {
     expect(e1rmForLimits(fake, { squat: 200, bench: 130, deadlift: 240 })).toEqual({ squat: 200, bench: 140, deadlift: 240 });
   });
 });
+
+describe("computeProgress", () => {
+  it("рахує найкращий 1RM, шлях до цілі, тоталь і виконання", async () => {
+    const { computeProgress } = await import("./progress");
+    const bundle = bundleFrom(generatePlan({ profile: TEST_PROFILE, today: "2026-12-04" }));
+    const analytics = computeAnalytics({ bundle, logs: [], sets: [], today: "2026-12-16" });
+    analytics.lifts.squat.e1rmByWeek = [
+      { week: 1, e1rm: 195 },
+      { week: 2, e1rm: 205 },
+      { week: 3, e1rm: 210 },
+    ];
+    analytics.lifts.squat.trendKgPerWeek = 7.5;
+    const p = computeProgress({ profile: { goalKg: { squat: 220, bench: null, deadlift: 250 } }, bundle, logs: [], analytics, today: "2026-12-16" });
+    const squat = p.lifts.find((l) => l.lift === "squat")!;
+    expect(squat.best).toBe(210);
+    expect(squat.gainedKg).toBe(10);
+    expect(squat.toGoalPct).toBe(50);
+    expect(squat.projected).toBeLessThanOrEqual(241.5);
+    expect(p.lifts.find((l) => l.lift === "bench")!.best).toBe(130); // не нижче старту
+    expect(p.total.best).toBe(210 + 130 + 240);
+    expect(p.total.goal).toBeNull(); // жим без цілі
+    expect(p.sessions.done).toBe(0);
+    expect(p.sessions.due).toBeGreaterThan(0);
+  });
+});
