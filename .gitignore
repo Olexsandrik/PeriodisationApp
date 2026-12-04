@@ -19,3 +19,7 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+.pnp
+.pnp.*
+*.pem
+npm-debug.log*
