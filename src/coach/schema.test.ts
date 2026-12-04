@@ -54,7 +54,8 @@ describe("CoachResponseSchema", () => {
   });
 
   it("відхиляє відсутній safetyFlag", () => {
-    const { safetyFlag: _, ...rest } = valid;
+    const rest: Partial<typeof valid> = { ...valid };
+    delete rest.safetyFlag;
     expect(CoachResponseSchema.safeParse(rest).success).toBe(false);
   });
 
