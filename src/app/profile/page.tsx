@@ -39,7 +39,7 @@ export default function ProfilePage() {
       <header className="mb-6 flex items-center gap-4 px-1">
         <Avatar url={profile.avatarUrl} name={profile.name} size={72} />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[26px] leading-tight font-extrabold tracking-tight">{profile.name || "Атлет"}</h1>
+          <h1 className="truncate font-display text-[32px] leading-none font-bold tracking-wide uppercase">{profile.name || "Атлет"}</h1>
           <p className="truncate text-sm text-muted">{meta || user?.email}</p>
         </div>
         <Link
@@ -52,12 +52,12 @@ export default function ProfilePage() {
       </header>
 
       {/* Змагання і прогрес циклу */}
-      <section className="hero mb-4 rounded-3xl p-5 shadow-card">
+      <section className="hero mb-4 rounded-2xl p-5 shadow-card">
         <p className="flex items-center gap-1.5 text-sm font-semibold opacity-80">
           <IconTrophy width={16} height={16} />
           {profile.competitionName || "Ціль циклу"}
         </p>
-        <p className="mt-1 text-2xl font-extrabold">
+        <p className="mt-1 font-display text-2xl font-semibold tracking-wide uppercase">
           {p.weeksLeft != null ? `${Math.ceil(p.weeksLeft)} тиж. до змагань` : PERIODIZATION_LABELS[bundle.plan.type]}
         </p>
         {profile.competitionDate && <p className="text-sm opacity-80">{formatHuman(profile.competitionDate)}</p>}
@@ -74,7 +74,7 @@ export default function ProfilePage() {
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-muted">Сума (тоталь)</p>
-            <p className="tabular text-4xl font-extrabold">
+            <p className="num text-4xl font-bold">
               {p.total.best}
               <span className="ml-1 text-lg font-bold text-muted">кг</span>
             </p>
@@ -109,7 +109,7 @@ export default function ProfilePage() {
       <div className="grid grid-cols-2 gap-3">
         <Card>
           <p className="text-sm font-semibold text-muted">Тренувань</p>
-          <p className="tabular text-3xl font-extrabold">
+          <p className="num text-3xl font-bold">
             {p.sessions.done}
             <span className="text-lg text-muted">/{p.sessions.due}</span>
           </p>
@@ -117,7 +117,7 @@ export default function ProfilePage() {
         </Card>
         <Card>
           <p className="text-sm font-semibold text-muted">RPE проти плану</p>
-          <p className="tabular text-3xl font-extrabold">
+          <p className="num text-3xl font-bold">
             {p.avgRpeDeviation == null ? "—" : `${p.avgRpeDeviation > 0 ? "+" : ""}${p.avgRpeDeviation}`}
           </p>
           <p className="text-xs text-muted">
@@ -152,7 +152,7 @@ function LiftCard({ l }: { l: LiftProgress }) {
       </div>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="tabular text-3xl font-extrabold">
+          <p className="num text-3xl font-bold">
             {l.best}
             <span className="ml-1 text-base font-bold text-muted">кг</span>
           </p>

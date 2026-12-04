@@ -49,13 +49,13 @@ export default function CoachPage() {
         Розбір тренувань
       </PageTitle>
 
-      <section className="hero mb-2 rounded-3xl p-5 shadow-card">
+      <section className="hero mb-2 rounded-2xl p-5 shadow-card">
         <div className="mb-4 flex items-center gap-3">
           <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15">
             <IconCoach />
           </span>
           <div>
-            <p className="text-lg font-extrabold">Як пройшов тиждень?</p>
+            <p className="font-display text-lg font-semibold tracking-wide uppercase">Як пройшов тиждень?</p>
             <p className="text-sm opacity-80">Тренер порівняє план і факт, RPE та нотатки</p>
           </div>
         </div>
@@ -83,7 +83,7 @@ export default function CoachPage() {
             const pending = r.decisions.filter((d) => d.status === "pending").length;
             return (
               <li key={r.id}>
-                <Link href={`/coach/${r.id}`} className="flex items-center gap-3 rounded-3xl border border-border bg-surface p-4 shadow-card">
+                <Link href={`/coach/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card">
                   <span className="flex-1">
                     <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
                       <Badge tone="accent">{r.kind === "week" ? `Тиждень ${r.weekIndex + 1}` : "Тренування"}</Badge>

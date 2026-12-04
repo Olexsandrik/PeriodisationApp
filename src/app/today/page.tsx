@@ -59,7 +59,7 @@ export default function TodayPage() {
       <header className="mb-5 flex items-center justify-between gap-3 px-1">
         <div>
           <p className="text-sm font-semibold text-muted">{formatHuman(today)}</p>
-          <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{greeting(profile?.name ?? "")} 👋</h1>
+          <h1 className="font-display text-[32px] leading-none font-bold tracking-wide uppercase">{greeting(profile?.name ?? "")} 👋</h1>
         </div>
         <Link href="/profile" aria-label="Профіль">
           <Avatar url={profile?.avatarUrl ?? null} name={profile?.name} size={48} />
@@ -67,13 +67,13 @@ export default function TodayPage() {
       </header>
 
       {/* Головна картка: фаза, прогрес циклу, відлік до змагань */}
-      <section className="hero mb-4 rounded-3xl p-5 shadow-card">
+      <section className="hero mb-4 rounded-2xl p-5 shadow-card">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold opacity-80">
               {analytics.currentWeek ? `Тиждень ${analytics.currentWeek} з ${analytics.totalWeeks}` : `Старт ${formatHuman(bundle.plan.startDate)}`}
             </p>
-            <p className="text-2xl font-extrabold">
+            <p className="font-display text-2xl font-semibold tracking-wide uppercase">
               {analytics.currentPhase ? PHASE_LABELS[analytics.currentPhase] : "Підготовка"}
             </p>
           </div>
@@ -82,7 +82,7 @@ export default function TodayPage() {
               <p className="flex items-center justify-end gap-1 text-xs font-semibold opacity-80">
                 <IconTrophy width={14} height={14} /> до змагань
               </p>
-              <p className="tabular text-xl font-extrabold">{weeksLeft} тиж.</p>
+              <p className="num text-xl font-bold">{weeksLeft} тиж.</p>
             </div>
           )}
         </div>
@@ -156,7 +156,7 @@ export default function TodayPage() {
       )}
 
       <SectionTitle>Тренер</SectionTitle>
-      <Link href="/coach" className="flex items-center gap-4 rounded-3xl border border-border bg-surface p-4 shadow-card">
+      <Link href="/coach" className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4 shadow-card">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
           <IconCoach />
         </span>

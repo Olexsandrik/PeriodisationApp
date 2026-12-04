@@ -92,7 +92,8 @@ function LoginScreen() {
     <div className="pt-4">
       <header className="mb-6 px-1">
         <Image src="/icon.svg" alt="" width={56} height={56} className="mb-4 rounded-2xl shadow-card" priority />
-        <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">Періодизація</h1>
+        <h1 className="font-display text-[40px] leading-none font-bold tracking-wide uppercase">Тріада</h1>
+        <p className="mt-2 text-xs font-semibold tracking-[0.2em] text-accent uppercase">Присід · Жим · Тяга</p>
         <p className="mt-2 text-[15px] text-muted">План з пауерліфтингу до змагань, щоденник тренувань і AI-тренер, який читає твої RPE та нотатки.</p>
       </header>
 

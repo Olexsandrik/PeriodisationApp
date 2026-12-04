@@ -185,7 +185,7 @@ function Wizard({ initial }: { initial: ProfileDraft }) {
       </div>
 
       <header className="mb-6 px-1">
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{current.title}</h1>
+        <h1 className="font-display text-[32px] leading-none font-bold tracking-wide uppercase">{current.title}</h1>
         <p className="mt-2 text-[15px] text-muted">{current.sub}</p>
       </header>
 

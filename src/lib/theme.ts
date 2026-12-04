@@ -9,8 +9,8 @@ export const THEME_LABELS: Record<Theme, string> = {
 
 /** Колір рядка стану (status bar) для кожної теми — збігається з --bg. */
 export const THEME_COLORS: Record<Theme, string> = {
-  light: "#f5f4fb",
-  dark: "#0a0a0b",
+  light: "#f3f3f1",
+  dark: "#0b0b0c",
   purple: "#140c26",
 };
 
@@ -25,9 +25,9 @@ export function readTheme(): Theme | null {
   }
 }
 
-/** Поточна тема: збережена або системна. */
+/** Поточна тема: збережена або чорна за замовчуванням. */
 export function currentTheme(): Theme {
-  return readTheme() ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  return readTheme() ?? "dark";
 }
 
 export function applyTheme(theme: Theme) {
@@ -46,4 +46,4 @@ export function applyTheme(theme: Theme) {
  */
 export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");var c=${JSON.stringify(
   THEME_COLORS,
-)};if(c[t]){document.documentElement.dataset.theme=t;}else{t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",c[t]);}catch(e){}})();`;
+)};if(c[t]){document.documentElement.dataset.theme=t;}else{t="dark";}var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",c[t]);}catch(e){}})();`;

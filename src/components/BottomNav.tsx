@@ -16,7 +16,7 @@ export function BottomNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <ul
-        className="mx-auto grid max-w-md grid-cols-4 gap-1 rounded-3xl border border-border p-1.5 shadow-card backdrop-blur-xl"
+        className="mx-auto grid max-w-md grid-cols-4 gap-1 rounded-2xl border border-border p-1.5 shadow-card backdrop-blur-xl"
         style={{ background: "var(--nav-bg)" }}
       >
         {ITEMS.map(({ href, label, Icon }) => {
@@ -27,7 +27,7 @@ export function BottomNav() {
               <Link
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 rounded-2xl py-2 text-[11px] font-semibold transition ${
+                className={`flex flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-bold tracking-wider uppercase transition ${
                   active ? "bg-accent text-accent-text" : "text-muted"
                 }`}
               >

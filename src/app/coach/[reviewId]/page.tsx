@@ -47,7 +47,7 @@ export default function ReviewPage() {
   return (
     <>
       {r.safetyFlag && (
-        <div role="alert" className="mb-5 flex gap-3 rounded-3xl border-2 border-danger bg-danger-soft p-4 text-danger">
+        <div role="alert" className="mb-5 flex gap-3 rounded-2xl border-2 border-danger bg-danger-soft p-4 text-danger">
           <IconAlert className="mt-0.5 shrink-0" />
           <div>
           <p className="font-bold">Увага: можлива проблема зі здоров&apos;ям</p>
@@ -63,7 +63,7 @@ export default function ReviewPage() {
       </PageTitle>
 
       <div className="space-y-4">
-        <section className="hero rounded-3xl p-5 shadow-card">
+        <section className="hero rounded-2xl p-5 shadow-card">
           <p className="mb-1 text-sm font-semibold opacity-80">Підсумок</p>
           <p className="text-[17px] leading-relaxed font-medium">{r.summary}</p>
         </section>
@@ -249,12 +249,12 @@ function Chat({ review, initial }: { review: CoachReview; initial: CoachChatMess
       <h2 className="mb-3 text-lg font-bold">Уточнити в тренера</h2>
       <div className="mb-3 space-y-2">
         {messages.map((m, i) => (
-          <p key={i} className={`whitespace-pre-wrap rounded-3xl px-4 py-3 text-[15px] ${m.role === "user" ? "ml-10 rounded-br-lg bg-accent text-accent-text" : "mr-6 rounded-bl-lg bg-surface-2"}`}>
+          <p key={i} className={`whitespace-pre-wrap rounded-2xl px-4 py-3 text-[15px] ${m.role === "user" ? "ml-10 rounded-br-lg bg-accent text-accent-text" : "mr-6 rounded-bl-lg bg-surface-2"}`}>
             {m.content}
           </p>
         ))}
         {streaming !== null && (
-          <p className="mr-6 whitespace-pre-wrap rounded-3xl rounded-bl-lg bg-surface-2 px-4 py-3 text-[15px]">{streaming || "…"}</p>
+          <p className="mr-6 whitespace-pre-wrap rounded-2xl rounded-bl-lg bg-surface-2 px-4 py-3 text-[15px]">{streaming || "…"}</p>
         )}
       </div>
       {err && (

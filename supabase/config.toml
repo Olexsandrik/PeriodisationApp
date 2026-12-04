@@ -226,11 +226,11 @@ otp_expiry = 3600
 # працюють на будь-якому пристрої. Supabase дозволяє змінювати шаблони лише з власним SMTP
 # (або на платному тарифі), тому вони вимкнені. Після налаштування [auth.email.smtp] розкоментуйте:
 # [auth.email.template.confirmation]
-# subject = "Підтвердіть пошту — Періодизація"
+# subject = "Підтвердіть пошту — Тріада"
 # content_path = "./supabase/templates/confirmation.html"
 #
 # [auth.email.template.recovery]
-# subject = "Відновлення пароля — Періодизація"
+# subject = "Відновлення пароля — Тріада"
 # content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template

@@ -21,7 +21,7 @@ export function Button({
     <button
       {...props}
       className={cx(
-        "inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-semibold transition active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100",
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-bold tracking-wide transition active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100",
         styles[variant],
         className,
       )}
@@ -30,13 +30,13 @@ export function Button({
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx("rounded-3xl border border-border bg-surface p-5 shadow-card", className)}>{children}</section>;
+  return <section className={cx("rounded-2xl border border-border bg-surface p-5 shadow-card", className)}>{children}</section>;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mt-7 mb-3 flex items-center justify-between px-1">
-      <h2 className="text-lg font-bold tracking-tight">{children}</h2>
+      <h2 className="font-display text-lg font-semibold tracking-wider uppercase">{children}</h2>
       {action}
     </div>
   );
@@ -45,8 +45,8 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 export function PageTitle({ children, sub, eyebrow }: { children: ReactNode; sub?: ReactNode; eyebrow?: ReactNode }) {
   return (
     <header className="mb-6 px-1">
-      {eyebrow && <p className="mb-1 text-sm font-semibold text-accent">{eyebrow}</p>}
-      <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{children}</h1>
+      {eyebrow && <p className="mb-2 text-xs font-bold tracking-[0.18em] text-accent uppercase">{eyebrow}</p>}
+      <h1 className="font-display text-[34px] leading-none font-bold tracking-wide uppercase">{children}</h1>
       {sub && <p className="mt-1.5 text-[15px] text-muted">{sub}</p>}
     </header>
   );
@@ -62,7 +62,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-const inputBase = "w-full rounded-2xl border py-3 text-text placeholder:text-muted/70 outline-none transition focus:border-accent";
+const inputBase = "w-full rounded-xl border py-3 text-text placeholder:text-muted/70 outline-none transition focus:border-accent";
 const inputCls = cx(inputBase, "border-transparent bg-surface-2 px-4 focus:bg-surface");
 
 /** tone="raised" — поле на кольоровому фоні рядка (контрастна рамка, менші відступи). */
@@ -90,7 +90,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
     accent: "bg-accent-soft text-accent",
   };
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap", tones[tone])}>
+    <span className={cx("inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold tracking-wider whitespace-nowrap uppercase", tones[tone])}>
       {children}
     </span>
   );
@@ -102,7 +102,7 @@ const LIFT_DOT: Record<Lift, string> = { squat: "bg-squat", bench: "bg-bench", d
 export function LiftName({ lift, className }: { lift: Lift; className?: string }) {
   return (
     <span className={cx("inline-flex items-center gap-2", className)}>
-      <span className={cx("size-2.5 shrink-0 rounded-full", LIFT_DOT[lift])} />
+      <span className={cx("h-3 w-1.5 shrink-0 rounded-sm", LIFT_DOT[lift])} />
       {LIFT_LABELS[lift]}
     </span>
   );
@@ -111,26 +111,26 @@ export function LiftName({ lift, className }: { lift: Lift; className?: string }
 export function ProgressBar({ value, className }: { value: number; className?: string }) {
   const pct = Math.max(0, Math.min(100, value));
   return (
-    <div className={cx("h-2 overflow-hidden rounded-full bg-current/20", className)} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="h-full rounded-full bg-current transition-all" style={{ width: `${pct}%` }} />
+    <div className={cx("h-2 overflow-hidden rounded-sm bg-current/20", className)} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-sm bg-current transition-all" style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
 export function ErrorNote({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl bg-danger-soft p-4 text-sm font-medium text-danger">{children}</p>;
+  return <p className="rounded-xl bg-danger-soft p-4 text-sm font-medium text-danger">{children}</p>;
 }
 
 export function SuccessNote({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl bg-ok-soft p-4 text-sm font-medium text-ok">{children}</p>;
+  return <p className="rounded-xl bg-ok-soft p-4 text-sm font-medium text-ok">{children}</p>;
 }
 
 export function Loading() {
   return (
     <div className="space-y-3 py-6" aria-label="Завантаження">
       <div className="h-8 w-2/3 animate-pulse rounded-xl bg-surface-2" />
-      <div className="h-36 animate-pulse rounded-3xl bg-surface-2" />
-      <div className="h-20 animate-pulse rounded-3xl bg-surface-2" />
+      <div className="h-36 animate-pulse rounded-2xl bg-surface-2" />
+      <div className="h-20 animate-pulse rounded-2xl bg-surface-2" />
     </div>
   );
 }
@@ -138,7 +138,7 @@ export function Loading() {
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <Card className="text-center">
-      <p className="mb-1 text-lg font-bold">{title}</p>
+      <p className="mb-1 font-display text-xl font-semibold tracking-wide uppercase">{title}</p>
       <div className="text-sm text-muted">{children}</div>
     </Card>
   );

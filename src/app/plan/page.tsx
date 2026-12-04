@@ -74,14 +74,14 @@ export default function PlanPage() {
           const doneCount = sessions.filter((s) => done.has(s.id)).length;
           return (
             <li key={w.id}>
-              <section className={`rounded-3xl border bg-surface shadow-card ${isCurrent ? "border-accent" : "border-border"}`}>
+              <section className={`rounded-2xl border bg-surface shadow-card ${isCurrent ? "border-accent" : "border-border"}`}>
                 <button
                   className="flex w-full items-center gap-3 p-4 text-left"
                   onClick={() => setOpen(isOpen ? -1 : w.weekIndex)}
                   aria-expanded={isOpen}
                 >
                   <span
-                    className={`tabular flex size-11 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold ${
+                    className={`num flex size-11 shrink-0 items-center justify-center rounded-xl text-lg font-bold ${
                       isCurrent ? "bg-accent text-accent-text" : "bg-surface-2"
                     }`}
                   >

@@ -3,62 +3,64 @@
 /*
  * Три теми: світла (light), чорна (dark), фіолетова (purple).
  * Тема задається атрибутом data-theme на <html> (див. src/lib/theme.ts).
- * Без вибору — світла або чорна за системними налаштуваннями.
+ * Без вибору — чорна.
  */
 
+/* Чорна (за замовчуванням): спортивний дисплей — глибокий чорний, лаймовий акцент. */
 :root,
-[data-theme="light"] {
-  --bg: #f5f4fb;
-  --surface: #ffffff;
-  --surface-2: #f0eef8;
-  --text: #17151f;
-  --muted: #6e6a7c;
-  --border: #e6e3f0;
-  --accent: #6d4aff;
-  --accent-text: #ffffff;
-  --accent-soft: #ece7ff;
-  --hero-from: #6d4aff;
-  --hero-to: #a855f7;
-  --hero-text: #ffffff;
-  --ok: #16a34a;
-  --ok-soft: #e3f6ea;
-  --warn: #c2700c;
-  --warn-soft: #fdf0dc;
-  --danger: #dc2626;
-  --danger-soft: #fde8e8;
-  --squat: #6d4aff;
-  --bench: #0ea5e9;
-  --deadlift: #f97316;
-  --shadow: 0 1px 2px rgb(23 21 31 / 0.04), 0 8px 24px -12px rgb(23 21 31 / 0.12);
-  --nav-bg: rgb(255 255 255 / 0.85);
-  color-scheme: light;
-}
-
 [data-theme="dark"] {
-  --bg: #0a0a0b;
-  --surface: #151517;
-  --surface-2: #1f1f22;
-  --text: #f4f4f5;
-  --muted: #9b9ba3;
-  --border: #26262a;
+  --bg: #0b0b0c;
+  --surface: #141416;
+  --surface-2: #1d1d20;
+  --text: #f5f5f4;
+  --muted: #8e8e96;
+  --border: #2a2a2e;
   --accent: #c6f432;
-  --accent-text: #0a0a0b;
-  --accent-soft: #23290f;
-  --hero-from: #1f1f22;
-  --hero-to: #2b3312;
-  --hero-text: #f4f4f5;
+  --accent-text: #0b0b0c;
+  --accent-soft: #1f2610;
+  --hero-from: #1a2008;
+  --hero-to: #0f0f11;
+  --hero-text: #f5f5f4;
   --ok: #4ade80;
-  --ok-soft: #12251a;
+  --ok-soft: #10231a;
   --warn: #fbbf24;
   --warn-soft: #2a2110;
   --danger: #f87171;
   --danger-soft: #2a1515;
   --squat: #c6f432;
   --bench: #38bdf8;
-  --deadlift: #fb923c;
-  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
-  --nav-bg: rgb(21 21 23 / 0.85);
+  --deadlift: #ff7a45;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.04) inset;
+  --nav-bg: rgb(20 20 22 / 0.88);
   color-scheme: dark;
+}
+
+/* Світла: та сама мова — графіт і оливково-лаймовий акцент. */
+[data-theme="light"] {
+  --bg: #f3f3f1;
+  --surface: #ffffff;
+  --surface-2: #ebebe7;
+  --text: #0b0b0c;
+  --muted: #66666d;
+  --border: #deded8;
+  --accent: #4f7a00;
+  --accent-text: #ffffff;
+  --accent-soft: #e9f3d2;
+  --hero-from: #1a2008;
+  --hero-to: #0b0b0c;
+  --hero-text: #f5f5f4;
+  --ok: #15803d;
+  --ok-soft: #e1f4e7;
+  --warn: #b45309;
+  --warn-soft: #fbefd9;
+  --danger: #dc2626;
+  --danger-soft: #fde8e8;
+  --squat: #4f7a00;
+  --bench: #0284c7;
+  --deadlift: #ea580c;
+  --shadow: 0 1px 2px rgb(11 11 12 / 0.05), 0 8px 24px -14px rgb(11 11 12 / 0.18);
+  --nav-bg: rgb(255 255 255 / 0.88);
+  color-scheme: light;
 }
 
 [data-theme="purple"] {
@@ -88,36 +90,6 @@
   color-scheme: dark;
 }
 
-/* Системна темна тема, якщо користувач ще не вибрав тему. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --bg: #0a0a0b;
-    --surface: #151517;
-    --surface-2: #1f1f22;
-    --text: #f4f4f5;
-    --muted: #9b9ba3;
-    --border: #26262a;
-    --accent: #c6f432;
-    --accent-text: #0a0a0b;
-    --accent-soft: #23290f;
-    --hero-from: #1f1f22;
-    --hero-to: #2b3312;
-    --hero-text: #f4f4f5;
-    --ok: #4ade80;
-    --ok-soft: #12251a;
-    --warn: #fbbf24;
-    --warn-soft: #2a2110;
-    --danger: #f87171;
-    --danger-soft: #2a1515;
-    --squat: #c6f432;
-    --bench: #38bdf8;
-    --deadlift: #fb923c;
-    --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
-    --nav-bg: rgb(21 21 23 / 0.85);
-    color-scheme: dark;
-  }
-}
-
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -142,6 +114,7 @@
   --shadow-card: var(--shadow);
   --font-sans: var(--font-onest);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-oswald);
 }
 
 body {
@@ -152,8 +125,28 @@ body {
 }
 
 .hero {
-  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  position: relative;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 14px),
+    linear-gradient(135deg, var(--hero-from), var(--hero-to));
   color: var(--hero-text);
+  border: 1px solid rgb(198 244 50 / 0.18);
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: #c6f432;
+}
+
+/* Великі числа: стиснений шрифт, табличні цифри. */
+.num {
+  font-family: var(--font-oswald), sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 .tabular {
