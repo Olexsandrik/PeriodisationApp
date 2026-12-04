@@ -12,6 +12,7 @@ import type {
   WorkoutLog,
 } from "@/domain/entities";
 import { nowIso } from "@/lib/dates";
+import { uuid } from "@/lib/uuid";
 import type {
   CoachReviewRepository,
   GeneratedPlan,
@@ -28,7 +29,7 @@ function stamp<T>(userId: string, input: NewEntity<T>, existing?: BaseEntity): T
   const now = nowIso();
   return {
     ...input,
-    id: input.id ?? existing?.id ?? crypto.randomUUID(),
+    id: input.id ?? existing?.id ?? uuid(),
     userId,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,

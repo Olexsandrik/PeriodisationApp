@@ -10,6 +10,7 @@ import type {
 import { LIFT_LABELS, PERIODIZATION_LABELS, PHASE_LABELS } from "@/domain/entities";
 import type { GeneratedPlan, NewEntity } from "@/data/repositories";
 import { addDays, daysBetween, nextMonday } from "@/lib/dates";
+import { uuid } from "@/lib/uuid";
 import {
   buildPhases,
   DAY_LAYOUT,
@@ -92,7 +93,7 @@ export function generatePlan({ profile, today }: GenerateInput): GeneratedPlan &
   const type = profile.periodization;
   const daysPerWeek = profile.daysPerWeek;
   const specs = weekSpecs(type, buildPhases(type, totalWeeks));
-  const planId = crypto.randomUUID();
+  const planId = uuid();
 
   const weeks: NewEntity<PlanWeek>[] = [];
   const sessions: NewEntity<PlannedSession>[] = [];
@@ -107,7 +108,7 @@ export function generatePlan({ profile, today }: GenerateInput): GeneratedPlan &
     const slotCount: Partial<Record<Lift, number>> = {};
 
     layout.forEach((lifts, dayIndex) => {
-      const sessionId = crypto.randomUUID();
+      const sessionId = uuid();
       const date = addDays(weekStart, DAY_OFFSETS[daysPerWeek][dayIndex]);
       sessions.push({
         id: sessionId,
