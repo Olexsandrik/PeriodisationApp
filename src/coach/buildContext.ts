@@ -27,18 +27,20 @@ export function describePlanned(e: Pick<PlannedExercise, "sets" | "reps" | "weig
 export function buildCoachContext(input: BuildContextInput): CoachContext {
   const { kind, sessionId, today, profile, bundle, logs, sets, analytics, previousReviews, journalWeeks = 3 } = input;
   const { plan, sessions, exercises } = bundle;
-  const fromDate = addDays(today, -7 * journalWeeks);
+  // Кінець щоденника — та сама точка відліку, що й в аналітиці (враховує тренування, записані наперед).
+  const asOf = analytics.window.toDate > today ? analytics.window.toDate : today;
+  const fromDate = addDays(asOf, -7 * journalWeeks);
   const logBySession = new Map(logs.map((l) => [l.sessionId, l]));
   const setsByLog = new Map<string, LoggedSet[]>();
   for (const s of sets) setsByLog.set(s.logId, [...(setsByLog.get(s.logId) ?? []), s]);
 
   const journal = sessions
-    .filter((s) => s.date >= fromDate && s.date <= today)
+    .filter((s) => s.date >= fromDate && s.date <= asOf)
     .map((s) => {
       const log = logBySession.get(s.id);
       const loggedSets = log ? (setsByLog.get(log.id) ?? []) : [];
       const planned = exercises.filter((e) => e.sessionId === s.id);
-      const status = log ? log.status : s.date < today ? "missed" : "planned";
+      const status = log ? log.status : s.date < asOf ? "missed" : "planned";
       return {
         date: s.date,
         week: s.weekIndex + 1,

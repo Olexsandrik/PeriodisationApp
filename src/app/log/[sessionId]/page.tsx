@@ -81,6 +81,18 @@ function LogForm({ data, onSaved }: { data: SessionData; onSaved: () => void }) 
   const removeSet = (exId: string, i: number) => setRows((r) => ({ ...r, [exId]: r[exId].filter((_, k) => k !== i) }));
 
   async function save(status: WorkoutStatus) {
+    // Підхід зберігається лише з галочкою. Щоб завершене тренування не зберіглося порожнім, питаємо.
+    const filled = (r: Row) => toNum(r.weightKg) > 0 && toNum(r.reps) > 0;
+    const allRows = exercises.flatMap((ex) => rows[ex.id] ?? []);
+    let markAll = false;
+    if (status === "completed" && !allRows.some((r) => r.done && filled(r))) {
+      if (allRows.some(filled)) {
+        markAll = window.confirm("Не відмічено жодного підходу. Позначити всі заповнені підходи як виконані?");
+        if (!markAll) return;
+      } else if (!window.confirm("Завершити тренування без жодного підходу?")) {
+        return;
+      }
+    }
     setBusy(status);
     setActionError(null);
     setMessage(null);
@@ -97,7 +109,7 @@ function LogForm({ data, onSaved }: { data: SessionData; onSaved: () => void }) 
       });
       const sets = exercises.flatMap((ex) =>
         (rows[ex.id] ?? [])
-          .filter((r) => r.done && toNum(r.weightKg) > 0 && toNum(r.reps) > 0)
+          .filter((r) => (r.done || markAll) && filled(r))
           .map((r, i) => ({
             logId: saved.id,
             plannedExerciseId: ex.id,
@@ -110,6 +122,9 @@ function LogForm({ data, onSaved }: { data: SessionData; onSaved: () => void }) 
           })),
       );
       await repos.logs.replaceSets(saved.id, status === "skipped" ? [] : sets);
+      if (markAll) {
+        setRows((r) => Object.fromEntries(Object.entries(r).map(([id, list]) => [id, list.map((row) => (filled(row) ? { ...row, done: true } : row))])));
+      }
       setMessage(status === "completed" ? "Тренування завершено." : status === "skipped" ? "Позначено як пропущене." : "Збережено.");
       onSaved();
     } catch (e) {

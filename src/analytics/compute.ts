@@ -48,7 +48,11 @@ const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : null)
 export function computeAnalytics({ bundle, logs, sets, today, windowWeeks = 3 }: AnalyticsInput): PlanAnalytics {
   const { plan, weeks, sessions, exercises } = bundle;
 
-  const dayIdx = daysBetween(plan.startDate, today);
+  // Точка відліку: сьогодні або дата останнього записаного тренування, якщо атлет записує наперед
+  // (напр. план ще не стартував за календарем). Інакше такі тренування випадали б з аналізу.
+  const asOf = logs.reduce((d, l) => (l.status === "completed" && l.date > d ? l.date : d), today);
+
+  const dayIdx = daysBetween(plan.startDate, asOf);
   const weekIdx = Math.floor(dayIdx / 7);
   const inPlan = dayIdx >= 0 && weekIdx < plan.totalWeeks;
   const currentWeek = inPlan ? weekIdx + 1 : null;
@@ -58,18 +62,18 @@ export function computeAnalytics({ bundle, logs, sets, today, windowWeeks = 3 }:
     .map((w) => ({ week: w.weekIndex + 1, phase: w.phase }));
   const weeksToCompetition = plan.competitionDate ? round1(daysBetween(today, plan.competitionDate) / 7) : null;
 
-  const fromDate = addDays(today, -7 * windowWeeks);
+  const fromDate = addDays(asOf, -7 * windowWeeks);
   const sessionById = new Map(sessions.map((s) => [s.id, s]));
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
   const completedLogs = logs.filter((l) => l.status === "completed");
   const logById = new Map(completedLogs.map((l) => [l.id, l]));
   const completedSessionIds = new Set(completedLogs.map((l) => l.sessionId));
 
-  // Тренування у вікні, дата яких уже минула (сьогоднішнє — тільки якщо завершене).
+  // Тренування у вікні, дата яких уже минула (день відліку — тільки якщо завершене).
   const windowSessions = sessions.filter(
-    (s) => s.date >= fromDate && (s.date < today || (s.date === today && completedSessionIds.has(s.id))),
+    (s) => s.date >= fromDate && (s.date < asOf || (s.date === asOf && completedSessionIds.has(s.id))),
   );
-  const missedDates = windowSessions.filter((s) => s.date < today && !completedSessionIds.has(s.id)).map((s) => s.date);
+  const missedDates = windowSessions.filter((s) => s.date < asOf && !completedSessionIds.has(s.id)).map((s) => s.date);
 
   const setsDone = sets.filter((s) => logById.has(s.logId));
   const rpeDiffsAll: number[] = [];
@@ -138,7 +142,7 @@ export function computeAnalytics({ bundle, logs, sets, today, windowWeeks = 3 }:
     currentPhase,
     upcomingPhases,
     weeksToCompetition,
-    window: { fromDate, toDate: today, weeks: windowWeeks },
+    window: { fromDate, toDate: asOf, weeks: windowWeeks },
     lifts,
     avgRpeDeviation: avg(rpeDiffsAll),
     sessions: {
