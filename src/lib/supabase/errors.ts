@@ -11,9 +11,15 @@ export function authErrorMessage(err: { code?: string; message?: string } | null
       return "Цей email уже зареєстровано — увійдіть.";
     case "weak_password":
       return "Пароль заслабкий: щонайменше 8 символів.";
-    case "over_email_send_rate_limit":
+    case "over_email_send_rate_limit": {
+      // Той самий код для двох різних лімітів: інтервал між листами на одну адресу (30 с)
+      // і загальний ліміт вбудованої пошти Supabase на весь проєкт (кілька листів на годину).
+      const seconds = err.message?.match(/after (\d+) seconds?/)?.[1];
+      if (seconds) return `Лист на цю адресу щойно надсилався. Спробуйте ще раз через ${seconds} с.`;
+      return "Вичерпано ліміт листів на цю годину (безкоштовна пошта Supabase надсилає лише кілька листів на годину на весь застосунок). Спробуйте пізніше.";
+    }
     case "over_request_rate_limit":
-      return "Забагато спроб. Зачекайте хвилину й спробуйте знову.";
+      return "Забагато спроб входу з цього пристрою. Зачекайте кілька хвилин.";
     case "email_address_invalid":
       return "Перевірте адресу пошти.";
     case "same_password":
