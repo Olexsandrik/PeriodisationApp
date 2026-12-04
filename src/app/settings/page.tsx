@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getAccessCode, setAccessCode, verifyAccessCode } from "@/coach/client";
 import { useAuth } from "@/components/AuthProvider";
+import { AvatarPicker } from "@/components/Avatar";
 import { ThemePicker } from "@/components/ThemePicker";
 import { Button, Card, ErrorNote, Field, Input, LiftName, Loading, PageTitle, Select, SuccessNote, Textarea } from "@/components/ui";
 import { getRepositories, type NewEntity } from "@/data";
@@ -35,6 +36,7 @@ const EMPTY: NewEntity<Profile> = {
   equipment: { belt: false, kneeSleeves: false, kneeWraps: false, wristWraps: false, other: "" },
   periodization: "block",
   daysPerWeek: 3,
+  avatarUrl: null,
 };
 
 const num = (v: string): number | null => (v.trim() === "" ? null : Number(v.replace(",", ".")));
@@ -146,6 +148,18 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
     }
   }
 
+  /** Фото зберігається одразу, якщо профіль уже існує; інакше — разом із профілем. */
+  async function changeAvatar(avatarUrl: string | null) {
+    setForm((f) => ({ ...f, avatarUrl }));
+    // Зберігаємо лише фото, не чіпаючи ще не збережені правки форми.
+    const repos = getRepositories();
+    const current = await repos.profile.get();
+    if (current) {
+      await repos.profile.save({ ...current, avatarUrl });
+      setMessage(avatarUrl ? "Фото оновлено." : "Фото видалено.");
+    }
+  }
+
   async function checkCode() {
     setCodeStatus("Перевіряю…");
     const ok = await verifyAccessCode(code).catch(() => false);
@@ -167,6 +181,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
 
         <Card className="space-y-3">
           <h2 className="text-lg font-bold">Атлет</h2>
+          <AvatarPicker url={form.avatarUrl} name={form.name} onChange={changeAvatar} />
           <Field label="Ім'я">
             <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>

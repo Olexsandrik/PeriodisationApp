@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Avatar } from "@/components/Avatar";
 import { IconChevron, IconCoach, IconTrophy } from "@/components/icons";
 import { Badge, Card, EmptyState, ErrorNote, LiftName, Loading, ProgressBar, SectionTitle, type Tone } from "@/components/ui";
 import { PHASE_LABELS, type WorkoutStatus } from "@/domain/entities";
@@ -55,9 +56,14 @@ export default function TodayPage() {
 
   return (
     <>
-      <header className="mb-5 px-1">
-        <p className="text-sm font-semibold text-muted">{formatHuman(today)}</p>
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{greeting(profile?.name ?? "")} 👋</h1>
+      <header className="mb-5 flex items-center justify-between gap-3 px-1">
+        <div>
+          <p className="text-sm font-semibold text-muted">{formatHuman(today)}</p>
+          <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{greeting(profile?.name ?? "")} 👋</h1>
+        </div>
+        <Link href="/settings" aria-label="Профіль">
+          <Avatar url={profile?.avatarUrl ?? null} name={profile?.name} size={48} />
+        </Link>
       </header>
 
       {/* Головна картка: фаза, прогрес циклу, відлік до змагань */}

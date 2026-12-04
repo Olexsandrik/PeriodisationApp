@@ -40,6 +40,7 @@ export const FULL_PROFILE: Profile = {
   injuries: "",
   techniqueNotes: "",
   equipment: { belt: true, kneeSleeves: true, kneeWraps: false, wristWraps: true, other: "" },
+  avatarUrl: null,
   ...TEST_PROFILE,
 };
 

@@ -63,6 +63,8 @@ export interface Profile extends BaseEntity {
   equipment: Equipment;
   periodization: PeriodizationType;
   daysPerWeek: 3 | 4;
+  /** Публічне посилання на фото у Supabase Storage (bucket avatars). */
+  avatarUrl: string | null;
 }
 
 export const PHASES = [

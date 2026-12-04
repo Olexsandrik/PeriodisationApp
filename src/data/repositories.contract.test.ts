@@ -28,7 +28,7 @@ describe("репозиторії (Dexie)", () => {
       name: "Олександр", bodyweightKg: 82, weightClass: "83", competitionName: "Кубок", competitionDate: "2027-03-20",
       oneRepMaxKg: TEST_PROFILE.oneRepMaxKg, goalKg: { squat: 210, bench: null, deadlift: 250 }, priorityLift: "squat" as const,
       injuries: "", techniqueNotes: "", equipment: { belt: true, kneeSleeves: true, kneeWraps: false, wristWraps: true, other: "" },
-      periodization: "block" as const, daysPerWeek: 3 as const,
+      periodization: "block" as const, daysPerWeek: 3 as const, avatarUrl: null,
     };
     const p1 = await repos.profile.save(base);
     expect(p1.id).toMatch(UUID);

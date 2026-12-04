@@ -32,3 +32,18 @@ describe("мапінг camelCase ↔ snake_case", () => {
     );
   });
 });
+
+describe("відповідність міграції", () => {
+  it("кожне поле профілю має колонку в таблиці profiles", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { FULL_PROFILE } = await import("@/test/fixtures");
+    const sql = readFileSync("supabase/migrations/20261204120000_init.sql", "utf8");
+    const block = sql.slice(sql.indexOf("create table public.profiles"), sql.indexOf(");", sql.indexOf("create table public.profiles")));
+    const columns = block
+      .split("\n")
+      .slice(1)
+      .map((l) => l.trim().split(/\s+/)[0])
+      .filter(Boolean);
+    for (const key of Object.keys(toRow(FULL_PROFILE))) expect(columns).toContain(key);
+  });
+});
