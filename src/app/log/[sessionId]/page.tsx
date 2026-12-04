@@ -36,19 +36,27 @@ type SessionData = Awaited<ReturnType<typeof loadSession>>;
 export default function LogPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const { data, loading, error, reload } = useAsync(() => loadSession(sessionId), [sessionId]);
-  if (loading) return <Loading />;
+  if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorNote>{error}</ErrorNote>;
-  // key: після збереження форма ініціалізується заново зі збережених даних.
-  return <LogForm key={data.log?.updatedAt ?? "new"} data={data} onSaved={reload} />;
+  // Після збереження дані перезавантажуються (статус, id запису), а введене у формі лишається.
+  return <LogForm key={sessionId} data={data} onSaved={reload} />;
 }
 
 function initialRows(data: SessionData): Record<string, Row[]> {
   const init: Record<string, Row[]> = {};
   for (const ex of data.exercises) {
     const logged = data.sets.filter((s) => s.plannedExerciseId === ex.id);
-    init[ex.id] = logged.length
-      ? logged.map((s) => ({ done: true, weightKg: String(s.weightKg), reps: String(s.reps), rpe: s.rpe == null ? "" : String(s.rpe), note: s.note }))
-      : Array.from({ length: ex.sets }, () => ({ done: false, weightKg: String(ex.weightKg), reps: String(ex.reps), rpe: "", note: "" }));
+    // Записані підходи + решта запланованих (ще не виконаних).
+    init[ex.id] = [
+      ...logged.map((s) => ({ done: true, weightKg: String(s.weightKg), reps: String(s.reps), rpe: s.rpe == null ? "" : String(s.rpe), note: s.note })),
+      ...Array.from({ length: Math.max(0, ex.sets - logged.length) }, () => ({
+        done: false,
+        weightKg: String(ex.weightKg),
+        reps: String(ex.reps),
+        rpe: "",
+        note: "",
+      })),
+    ];
   }
   return init;
 }

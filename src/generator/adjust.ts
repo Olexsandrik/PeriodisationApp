@@ -37,6 +37,14 @@ function values(e: PlannedExercise): ExerciseValues {
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
+/** Округлює до блинів (2.5 кг), не виходячи за межу зміни у % від початкової ваги. */
+function withinLimit(before: number, target: number, maxPct: number): number {
+  const maxDelta = (before * maxPct) / 100;
+  let w = roundToPlate(target);
+  while (Math.abs(w - before) > maxDelta + 1e-9) w += w > before ? -2.5 : 2.5;
+  return w;
+}
+
 /**
  * Перетворює рекомендацію тренера на конкретні зміни майбутніх вправ з перевіркою меж.
  * Нічого не зберігає — результат показується користувачу як diff і застосовується через репозиторій.
@@ -99,16 +107,13 @@ export function applyRecommendation(input: AdjustInput): AdjustResult {
     const oneRm = e1rm[ex.lift];
 
     if (kind === "percent") {
-      after.weightKg = roundToPlate(ex.weightKg * (1 + effective / 100));
+      const maxPct = rec.type === "deload" ? LIMITS.maxDeloadPct : LIMITS.maxLoadChangePct;
+      after.weightKg = withinLimit(ex.weightKg, ex.weightKg * (1 + effective / 100), maxPct);
     } else if (kind === "kg") {
       const maxDelta = (ex.weightKg * LIMITS.maxLoadChangePct) / 100;
       const delta = clamp(value, -maxDelta, maxDelta);
       if (delta !== value) cappedKg = true;
-      after.weightKg = roundToPlate(ex.weightKg + delta);
-      // Округлення до блинів не повинно виводити за межу ±10%.
-      if (Math.abs(after.weightKg - ex.weightKg) > maxDelta) {
-        after.weightKg = ex.weightKg + Math.sign(delta) * floorToPlate(maxDelta);
-      }
+      after.weightKg = withinLimit(ex.weightKg, ex.weightKg + delta, LIMITS.maxLoadChangePct);
     } else if (kind === "sets") {
       after.sets = Math.max(1, ex.sets + effective);
     } else if (kind === "reps") {

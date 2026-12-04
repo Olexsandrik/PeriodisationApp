@@ -22,7 +22,9 @@ describe("applyRecommendation — межі", () => {
     if (!r.ok) return;
     expect(r.warnings.join(" ")).toMatch(/обмежено до 10%/);
     for (const c of r.changes) {
-      expect(c.after.weightKg / c.before.weightKg).toBeLessThanOrEqual(1 + LIMITS.maxLoadChangePct / 100 + 0.03);
+      // Жорстко: навіть після округлення до 2.5 кг не більше +10%.
+      expect(c.after.weightKg - c.before.weightKg).toBeLessThanOrEqual((c.before.weightKg * LIMITS.maxLoadChangePct) / 100 + 1e-9);
+      expect(c.after.weightKg).toBeGreaterThan(c.before.weightKg);
     }
   });
 

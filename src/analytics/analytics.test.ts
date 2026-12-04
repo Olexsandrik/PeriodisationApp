@@ -81,3 +81,11 @@ describe("computeAnalytics", () => {
     expect(a.lifts.squat.trendKgPerWeek).not.toBeNull();
   });
 });
+
+describe("e1rmForLimits", () => {
+  it("бере більше з 1RM плану і свіжої оцінки", async () => {
+    const { e1rmForLimits } = await import("./compute");
+    const fake = { lifts: { squat: { e1rmCurrent: 184 }, bench: { e1rmCurrent: 140 }, deadlift: { e1rmCurrent: null } } } as never;
+    expect(e1rmForLimits(fake, { squat: 200, bench: 130, deadlift: 240 })).toEqual({ squat: 200, bench: 140, deadlift: 240 });
+  });
+});

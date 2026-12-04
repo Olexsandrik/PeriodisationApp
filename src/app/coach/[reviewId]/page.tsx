@@ -175,7 +175,8 @@ function PreviewDiff({ result, bundle }: { result: AdjustResult; bundle: PlanBun
   if (!result.ok) return <ErrorNote>{result.reason}</ErrorNote>;
   const exById = new Map(bundle?.exercises.map((e) => [e.id, e]));
   const sessionById = new Map(bundle?.sessions.map((s) => [s.id, s]));
-  const shown = result.changes.slice(0, 6);
+  const dateOf = (exerciseId: string) => sessionById.get(exById.get(exerciseId)?.sessionId ?? "")?.date ?? "";
+  const shown = [...result.changes].sort((a, b) => dateOf(a.exerciseId).localeCompare(dateOf(b.exerciseId))).slice(0, 6);
   return (
     <div className="rounded-xl bg-surface-2 p-3 text-sm">
       <p className="mb-2 font-medium">

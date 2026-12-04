@@ -150,11 +150,15 @@ export function computeAnalytics({ bundle, logs, sets, today, windowWeeks = 3 }:
   };
 }
 
-/** e1RM для перевірки меж: свіжа оцінка з аналітики або 1RM, від якого згенеровано план. */
+/**
+ * e1RM для перевірки меж: більше з 1RM, від якого згенеровано план, і свіжої оцінки.
+ * Оцінка з об'ємних підходів (напр. 8 повторів на RPE 7) систематично занижує максимум,
+ * тож сама по собі вона обрізала б пікінгові ваги. Падіння сили бачить тренер у тренді e1RM.
+ */
 export function e1rmForLimits(analytics: PlanAnalytics | null, planOneRm: Record<Lift, number>): Record<Lift, number> {
   const out = {} as Record<Lift, number>;
   for (const lift of LIFTS) {
-    out[lift] = analytics?.lifts[lift].e1rmCurrent ?? planOneRm[lift];
+    out[lift] = Math.max(planOneRm[lift], analytics?.lifts[lift].e1rmCurrent ?? 0);
   }
   return out;
 }
