@@ -147,9 +147,9 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "http://127.0.0.1:3000"
+site_url = "http://localhost:3000"
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-additional_redirect_urls = ["https://127.0.0.1:3000"]
+additional_redirect_urls = ["http://localhost:3000/**", "http://192.168.0.219:3000/**"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to the local API URL (http://127.0.0.1:<port>/auth/v1).
@@ -208,7 +208,7 @@ secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "60s"
 # Number of characters used in the email OTP.
-otp_length = 6
+otp_length = 8
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
@@ -222,15 +222,16 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Листи українською. Посилання ведуть на /auth/confirm з token_hash —
-# так підтвердження працює, навіть якщо лист відкрили на іншому пристрої.
-[auth.email.template.confirmation]
-subject = "Підтвердіть пошту — Періодизація"
-content_path = "./supabase/templates/confirmation.html"
-
-[auth.email.template.recovery]
-subject = "Відновлення пароля — Періодизація"
-content_path = "./supabase/templates/recovery.html"
+# Українські шаблони листів (supabase/templates) з посиланням на /auth/confirm?token_hash=… —
+# працюють на будь-якому пристрої. Supabase дозволяє змінювати шаблони лише з власним SMTP
+# (або на платному тарифі), тому вони вимкнені. Після налаштування [auth.email.smtp] розкоментуйте:
+# [auth.email.template.confirmation]
+# subject = "Підтвердіть пошту — Періодизація"
+# content_path = "./supabase/templates/confirmation.html"
+#
+# [auth.email.template.recovery]
+# subject = "Відновлення пароля — Періодизація"
+# content_path = "./supabase/templates/recovery.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
@@ -284,8 +285,8 @@ max_enrolled_factors = 10
 
 # Control MFA via App Authenticator (TOTP)
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]

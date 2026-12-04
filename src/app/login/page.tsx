@@ -29,7 +29,9 @@ function LoginScreen() {
     const code = params.get("error");
     return code ? authErrorMessage({ code }) : null;
   });
-  const [info, setInfo] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(() =>
+    params.get("confirmed") ? "Пошту підтверджено ✅ Тепер увійдіть із паролем." : null,
+  );
   const [needsConfirm, setNeedsConfirm] = useState(false);
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -71,7 +73,7 @@ function LoginScreen() {
         }
         setMode("sent");
       } else if (mode === "forgot") {
-        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/reset` });
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/confirm?next=/auth/reset` });
         if (error) return setError(authErrorMessage(error));
         setInfo("Якщо такий акаунт існує, ми надіслали лист із посиланням для нового пароля.");
       }

@@ -18,6 +18,9 @@ export function authErrorMessage(err: { code?: string; message?: string } | null
       return "Перевірте адресу пошти.";
     case "same_password":
       return "Новий пароль має відрізнятися від старого.";
+    case "recovery_other_device":
+      return "Відкрийте посилання для нового пароля в тому ж браузері, де натискали «Забули пароль?», або запросіть лист ще раз.";
+    case "access_denied":
     case "otp_expired":
       return "Посилання застаріло або вже використане. Запросіть новий лист.";
     default:
