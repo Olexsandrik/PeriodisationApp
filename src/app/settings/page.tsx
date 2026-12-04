@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getAccessCode, setAccessCode, verifyAccessCode } from "@/coach/client";
-import { Button, Card, ErrorNote, Field, Input, Loading, PageTitle, Select, Textarea } from "@/components/ui";
+import { ThemePicker } from "@/components/ThemePicker";
+import { Button, Card, ErrorNote, Field, Input, LiftName, Loading, PageTitle, Select, SuccessNote, Textarea } from "@/components/ui";
 import { getRepositories, type NewEntity } from "@/data";
 import {
   LIFT_LABELS,
@@ -106,7 +107,12 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
 
       <div className="space-y-4">
         <Card className="space-y-3">
-          <h2 className="font-semibold">Атлет</h2>
+          <h2 className="text-lg font-bold">Тема</h2>
+          <ThemePicker />
+        </Card>
+
+        <Card className="space-y-3">
+          <h2 className="text-lg font-bold">Атлет</h2>
           <Field label="Ім'я">
             <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
@@ -121,7 +127,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">Змагання</h2>
+          <h2 className="text-lg font-bold">Змагання</h2>
           <Field label="Назва">
             <Input value={form.competitionName} onChange={(e) => set("competitionName", e.target.value)} />
           </Field>
@@ -131,7 +137,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">Максимуми та цілі, кг</h2>
+          <h2 className="text-lg font-bold">Максимуми та цілі, кг</h2>
           <div className="grid grid-cols-[1fr_5.5rem_5.5rem] items-center gap-2 text-xs text-muted">
             <span />
             <span>Зараз (1RM)</span>
@@ -139,7 +145,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
           </div>
           {LIFTS.map((lift) => (
             <div key={lift} className="grid grid-cols-[1fr_5.5rem_5.5rem] items-center gap-2">
-              <span className="text-sm">{LIFT_LABELS[lift]}</span>
+              <LiftName lift={lift} className="text-sm font-semibold" />
               <Input
                 inputMode="decimal"
                 aria-label={`${LIFT_LABELS[lift]}: поточний максимум`}
@@ -167,7 +173,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">Програма</h2>
+          <h2 className="text-lg font-bold">Програма</h2>
           <Field label="Тип періодизації">
             <Select value={form.periodization} onChange={(e) => set("periodization", e.target.value as PeriodizationType)}>
               {PERIODIZATION_TYPES.map((t) => (
@@ -186,7 +192,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">Здоров&apos;я та техніка</h2>
+          <h2 className="text-lg font-bold">Здоров&apos;я та техніка</h2>
           <Field label="Травми й обмеження">
             <Textarea value={form.injuries} onChange={(e) => set("injuries", e.target.value)} />
           </Field>
@@ -196,7 +202,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
         </Card>
 
         <Card className="space-y-2">
-          <h2 className="font-semibold">Екіпірування</h2>
+          <h2 className="text-lg font-bold">Екіпірування</h2>
           {(
             [
               ["belt", "Пояс"],
@@ -205,10 +211,10 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
               ["wristWraps", "Кистьові бинти"],
             ] as const
           ).map(([key, label]) => (
-            <label key={key} className="flex min-h-11 items-center gap-3">
+            <label key={key} className="flex min-h-12 items-center gap-3 rounded-2xl bg-surface-2 px-4">
               <input
                 type="checkbox"
-                className="size-5 accent-[var(--accent)]"
+                className="size-5"
                 checked={form.equipment[key]}
                 onChange={(e) => set("equipment", { ...form.equipment, [key]: e.target.checked })}
               />
@@ -221,7 +227,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
         </Card>
 
         {error && <ErrorNote>{error}</ErrorNote>}
-        {message && <p className="text-sm text-ok">{message}</p>}
+        {message && <SuccessNote>{message}</SuccessNote>}
 
         <div className="flex flex-col gap-2">
           {firstRun ? (
@@ -247,7 +253,7 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
         </div>
 
         <Card className="space-y-3">
-          <h2 className="font-semibold">AI-тренер</h2>
+          <h2 className="text-lg font-bold">AI-тренер</h2>
           <Field label="Код доступу" hint="Вводиться один раз і зберігається на цьому пристрої.">
             <Input type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
           </Field>

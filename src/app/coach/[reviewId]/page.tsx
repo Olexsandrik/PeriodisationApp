@@ -4,7 +4,8 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { streamChat } from "@/coach/client";
 import type { Recommendation } from "@/coach/schema";
-import { Badge, Button, Card, ErrorNote, Loading, PageTitle, Textarea } from "@/components/ui";
+import { IconAlert, IconSend } from "@/components/icons";
+import { Badge, Button, Card, ErrorNote, LiftName, Loading, PageTitle, Textarea } from "@/components/ui";
 import { getRepositories, type PlanBundle } from "@/data";
 import { LIFT_LABELS, type CoachChatMessage, type CoachReview, type RecommendationStatus } from "@/domain/entities";
 import type { AdjustResult } from "@/generator/adjust";
@@ -46,36 +47,40 @@ export default function ReviewPage() {
   return (
     <>
       {r.safetyFlag && (
-        <div role="alert" className="mb-4 rounded-2xl border-2 border-danger bg-danger-bg p-4 text-danger">
-          <p className="font-bold">⚠ Увага: можлива проблема зі здоров&apos;ям</p>
+        <div role="alert" className="mb-5 flex gap-3 rounded-3xl border-2 border-danger bg-danger-soft p-4 text-danger">
+          <IconAlert className="mt-0.5 shrink-0" />
+          <div>
+          <p className="font-bold">Увага: можлива проблема зі здоров&apos;ям</p>
           <p className="mt-1 text-sm">
             Тренер побачив ознаки болю або травми. Приберіть болючий рух і зверніться до лікаря або фізіотерапевта.
           </p>
+          </div>
         </div>
       )}
 
-      <PageTitle sub={`${new Date(review.createdAt).toLocaleString("uk-UA")} · ${review.model}`}>
+      <PageTitle eyebrow="AI-тренер" sub={`${new Date(review.createdAt).toLocaleString("uk-UA")} · ${review.model}`}>
         {review.kind === "week" ? `Розбір тижня ${review.weekIndex + 1}` : "Розбір тренування"}
       </PageTitle>
 
       <div className="space-y-4">
-        <Card>
-          <p>{r.summary}</p>
-        </Card>
+        <section className="hero rounded-3xl p-5 shadow-card">
+          <p className="mb-1 text-sm font-semibold opacity-80">Підсумок</p>
+          <p className="text-[17px] leading-relaxed font-medium">{r.summary}</p>
+        </section>
 
-        {r.positives.length > 0 && <ListCard title="Що добре" items={r.positives} />}
-        {r.concerns.length > 0 && <ListCard title="Що турбує" items={r.concerns} />}
+        {r.positives.length > 0 && <ListCard title="Що добре" items={r.positives} tone="ok" />}
+        {r.concerns.length > 0 && <ListCard title="Що турбує" items={r.concerns} tone="warn" />}
 
         {r.recommendations.length > 0 && (
           <section className="space-y-3">
-            <h2 className="font-semibold">Рекомендації</h2>
+            <h2 className="mt-2 px-1 text-lg font-bold">Рекомендації</h2>
             {r.recommendations.map((rec, i) => (
               <RecommendationCard key={i} review={review} index={i} rec={rec} bundle={bundle} onChange={reload} />
             ))}
           </section>
         )}
 
-        {r.questions.length > 0 && <ListCard title="Питання від тренера" items={r.questions} />}
+        {r.questions.length > 0 && <ListCard title="Питання від тренера" items={r.questions} tone="accent" />}
 
         <Chat review={review} initial={data.messages} />
       </div>
@@ -83,13 +88,18 @@ export default function ReviewPage() {
   );
 }
 
-function ListCard({ title, items }: { title: string; items: string[] }) {
+const DOT: Record<"ok" | "warn" | "accent", string> = { ok: "bg-ok", warn: "bg-warn", accent: "bg-accent" };
+
+function ListCard({ title, items, tone }: { title: string; items: string[]; tone: "ok" | "warn" | "accent" }) {
   return (
     <Card>
-      <h2 className="mb-2 font-semibold">{title}</h2>
-      <ul className="list-disc space-y-1 pl-5 text-sm">
+      <h2 className="mb-3 text-lg font-bold">{title}</h2>
+      <ul className="space-y-2.5 text-[15px]">
         {items.map((x, i) => (
-          <li key={i}>{x}</li>
+          <li key={i} className="flex gap-3">
+            <span className={`mt-2 size-2 shrink-0 rounded-full ${DOT[tone]}`} />
+            <span>{x}</span>
+          </li>
         ))}
       </ul>
     </Card>
@@ -132,12 +142,12 @@ function RecommendationCard({
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Badge>{rec.lift === "all" ? "Усі вправи" : LIFT_LABELS[rec.lift]}</Badge>
+        {rec.lift === "all" ? <Badge>Усі вправи</Badge> : <Badge><LiftName lift={rec.lift} /></Badge>}
         <Badge>{TYPE_LABELS[rec.type]}</Badge>
         <Badge>з тижня {rec.appliesFrom}</Badge>
         <Badge tone={st.tone}>{st.label}</Badge>
       </div>
-      <p className="font-semibold">{rec.change.description}</p>
+      <p className="text-lg font-bold">{rec.change.description}</p>
       <p className="mt-1 text-sm text-muted">{rec.reason}</p>
       {decision.note && <p className="mt-2 text-xs text-warn">{decision.note}</p>}
 
@@ -178,7 +188,7 @@ function PreviewDiff({ result, bundle }: { result: AdjustResult; bundle: PlanBun
   const dateOf = (exerciseId: string) => sessionById.get(exById.get(exerciseId)?.sessionId ?? "")?.date ?? "";
   const shown = [...result.changes].sort((a, b) => dateOf(a.exerciseId).localeCompare(dateOf(b.exerciseId))).slice(0, 6);
   return (
-    <div className="rounded-xl bg-surface-2 p-3 text-sm">
+    <div className="rounded-2xl bg-surface-2 p-4 text-sm">
       <p className="mb-2 font-medium">
         Зміниться {result.changes.length} вправ, починаючи з тижня {result.fromWeek}:
       </p>
@@ -236,15 +246,15 @@ function Chat({ review, initial }: { review: CoachReview; initial: CoachChatMess
 
   return (
     <Card>
-      <h2 className="mb-3 font-semibold">Уточнити в тренера</h2>
+      <h2 className="mb-3 text-lg font-bold">Уточнити в тренера</h2>
       <div className="mb-3 space-y-2">
         {messages.map((m, i) => (
-          <p key={i} className={`whitespace-pre-wrap rounded-xl p-3 text-sm ${m.role === "user" ? "ml-8 bg-surface-2" : "mr-4 border border-border"}`}>
+          <p key={i} className={`whitespace-pre-wrap rounded-3xl px-4 py-3 text-[15px] ${m.role === "user" ? "ml-10 rounded-br-lg bg-accent text-accent-text" : "mr-6 rounded-bl-lg bg-surface-2"}`}>
             {m.content}
           </p>
         ))}
         {streaming !== null && (
-          <p className="mr-4 whitespace-pre-wrap rounded-xl border border-border p-3 text-sm">{streaming || "…"}</p>
+          <p className="mr-6 whitespace-pre-wrap rounded-3xl rounded-bl-lg bg-surface-2 px-4 py-3 text-[15px]">{streaming || "…"}</p>
         )}
       </div>
       {err && (
@@ -254,6 +264,7 @@ function Chat({ review, initial }: { review: CoachReview; initial: CoachChatMess
       )}
       <Textarea placeholder="Наприклад: чому зменшити вагу саме в присіді?" value={input} maxLength={4000} onChange={(e) => setInput(e.target.value)} />
       <Button className="mt-2 w-full" disabled={!input.trim() || streaming !== null} onClick={send}>
+        <IconSend width={18} height={18} />
         {streaming !== null ? "Тренер відповідає…" : "Надіслати"}
       </Button>
     </Card>

@@ -1,34 +1,120 @@
 @import "tailwindcss";
 
-:root {
-  --bg: #f6f6f4;
+/*
+ * Три теми: світла (light), чорна (dark), фіолетова (purple).
+ * Тема задається атрибутом data-theme на <html> (див. src/lib/theme.ts).
+ * Без вибору — світла або чорна за системними налаштуваннями.
+ */
+
+:root,
+[data-theme="light"] {
+  --bg: #f5f4fb;
   --surface: #ffffff;
-  --surface-2: #efefec;
-  --text: #1a1a18;
-  --muted: #6b6b66;
-  --border: #e2e2de;
-  --accent: #c2410c;
+  --surface-2: #f0eef8;
+  --text: #17151f;
+  --muted: #6e6a7c;
+  --border: #e6e3f0;
+  --accent: #6d4aff;
   --accent-text: #ffffff;
-  --ok: #15803d;
-  --warn: #b45309;
-  --danger: #b91c1c;
-  --danger-bg: #fef2f2;
+  --accent-soft: #ece7ff;
+  --hero-from: #6d4aff;
+  --hero-to: #a855f7;
+  --hero-text: #ffffff;
+  --ok: #16a34a;
+  --ok-soft: #e3f6ea;
+  --warn: #c2700c;
+  --warn-soft: #fdf0dc;
+  --danger: #dc2626;
+  --danger-soft: #fde8e8;
+  --squat: #6d4aff;
+  --bench: #0ea5e9;
+  --deadlift: #f97316;
+  --shadow: 0 1px 2px rgb(23 21 31 / 0.04), 0 8px 24px -12px rgb(23 21 31 / 0.12);
+  --nav-bg: rgb(255 255 255 / 0.85);
+  color-scheme: light;
 }
 
+[data-theme="dark"] {
+  --bg: #0a0a0b;
+  --surface: #151517;
+  --surface-2: #1f1f22;
+  --text: #f4f4f5;
+  --muted: #9b9ba3;
+  --border: #26262a;
+  --accent: #c6f432;
+  --accent-text: #0a0a0b;
+  --accent-soft: #23290f;
+  --hero-from: #1f1f22;
+  --hero-to: #2b3312;
+  --hero-text: #f4f4f5;
+  --ok: #4ade80;
+  --ok-soft: #12251a;
+  --warn: #fbbf24;
+  --warn-soft: #2a2110;
+  --danger: #f87171;
+  --danger-soft: #2a1515;
+  --squat: #c6f432;
+  --bench: #38bdf8;
+  --deadlift: #fb923c;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+  --nav-bg: rgb(21 21 23 / 0.85);
+  color-scheme: dark;
+}
+
+[data-theme="purple"] {
+  --bg: #140c26;
+  --surface: #1e1438;
+  --surface-2: #2a1d4b;
+  --text: #f3efff;
+  --muted: #a99cc9;
+  --border: #33245a;
+  --accent: #b794ff;
+  --accent-text: #160d2b;
+  --accent-soft: #33215f;
+  --hero-from: #7c3aed;
+  --hero-to: #db2777;
+  --hero-text: #ffffff;
+  --ok: #5eead4;
+  --ok-soft: #13303a;
+  --warn: #fcd34d;
+  --warn-soft: #33261a;
+  --danger: #fb7185;
+  --danger-soft: #3a1630;
+  --squat: #b794ff;
+  --bench: #67e8f9;
+  --deadlift: #f9a8d4;
+  --shadow: 0 10px 30px -18px rgb(0 0 0 / 0.6);
+  --nav-bg: rgb(30 20 56 / 0.85);
+  color-scheme: dark;
+}
+
+/* Системна темна тема, якщо користувач ще не вибрав тему. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #121211;
-    --surface: #1c1c1a;
-    --surface-2: #262624;
-    --text: #ededea;
-    --muted: #9a9a94;
-    --border: #2f2f2c;
-    --accent: #f97316;
-    --accent-text: #111110;
+  :root:not([data-theme]) {
+    --bg: #0a0a0b;
+    --surface: #151517;
+    --surface-2: #1f1f22;
+    --text: #f4f4f5;
+    --muted: #9b9ba3;
+    --border: #26262a;
+    --accent: #c6f432;
+    --accent-text: #0a0a0b;
+    --accent-soft: #23290f;
+    --hero-from: #1f1f22;
+    --hero-to: #2b3312;
+    --hero-text: #f4f4f5;
     --ok: #4ade80;
+    --ok-soft: #12251a;
     --warn: #fbbf24;
+    --warn-soft: #2a2110;
     --danger: #f87171;
-    --danger-bg: #2a1414;
+    --danger-soft: #2a1515;
+    --squat: #c6f432;
+    --bench: #38bdf8;
+    --deadlift: #fb923c;
+    --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+    --nav-bg: rgb(21 21 23 / 0.85);
+    color-scheme: dark;
   }
 }
 
@@ -41,21 +127,45 @@
   --color-border: var(--border);
   --color-accent: var(--accent);
   --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-hero-text: var(--hero-text);
   --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-danger: var(--danger);
-  --color-danger-bg: var(--danger-bg);
-  --font-sans: var(--font-geist-sans);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-bg: var(--danger-soft);
+  --color-squat: var(--squat);
+  --color-bench: var(--bench);
+  --color-deadlift: var(--deadlift);
+  --shadow-card: var(--shadow);
+  --font-sans: var(--font-onest);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--bg);
   color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.hero {
+  background: linear-gradient(135deg, var(--hero-from), var(--hero-to));
+  color: var(--hero-text);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 input,
 textarea,
 select {
   font-size: 16px; /* без автозуму на iOS */
+}
+
+input[type="checkbox"] {
+  accent-color: var(--accent);
 }

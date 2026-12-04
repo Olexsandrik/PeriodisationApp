@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { describePlanned } from "@/coach/buildContext";
-import { Badge, Card, ErrorNote, Loading, PageTitle } from "@/components/ui";
-import { LIFT_LABELS, PHASE_LABELS, type WorkoutStatus } from "@/domain/entities";
+import { IconChevron, IconCoach, IconTrophy } from "@/components/icons";
+import { Badge, Card, EmptyState, ErrorNote, LiftName, Loading, ProgressBar, SectionTitle, type Tone } from "@/components/ui";
+import { PHASE_LABELS, type WorkoutStatus } from "@/domain/entities";
 import { loadPlanState } from "@/lib/app";
-import { formatHuman } from "@/lib/dates";
+import { addDays, formatHuman, parseDate } from "@/lib/dates";
 import { useAsync } from "@/lib/useAsync";
 
-const STATUS: Record<WorkoutStatus | "missed" | "planned", { label: string; tone: "ok" | "warn" | "danger" | "neutral" | "accent" }> = {
+type Status = WorkoutStatus | "missed" | "planned";
+
+const STATUS: Record<Status, { label: string; tone: Tone }> = {
   completed: { label: "Виконано", tone: "ok" },
   in_progress: { label: "Розпочато", tone: "accent" },
   skipped: { label: "Пропущено", tone: "warn" },
@@ -16,93 +18,148 @@ const STATUS: Record<WorkoutStatus | "missed" | "planned", { label: string; tone
   planned: { label: "Заплановано", tone: "neutral" },
 };
 
+const DAY_SHORT = ["Нд", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+
+function greeting(name: string) {
+  const h = new Date().getHours();
+  const hello = h < 12 ? "Доброго ранку" : h < 18 ? "Привіт" : "Доброго вечора";
+  return name ? `${hello}, ${name.split(" ")[0]}` : hello;
+}
+
 export default function TodayPage() {
   const { data, loading, error } = useAsync(loadPlanState);
   if (loading) return <Loading />;
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data?.bundle || !data.analytics) {
     return (
-      <Card>
-        <p className="mb-3">Плану ще немає.</p>
-        <Link className="font-semibold text-accent" href="/settings">
+      <EmptyState title="Плану ще немає">
+        <Link className="mt-3 inline-block font-semibold text-accent" href="/settings">
           Заповнити профіль і згенерувати план →
         </Link>
-      </Card>
+      </EmptyState>
     );
   }
 
-  const { bundle, analytics, logs, today } = data;
+  const { bundle, analytics, logs, today, profile } = data;
   const logBySession = new Map(logs.map((l) => [l.sessionId, l]));
-  const statusOf = (sessionId: string, date: string) =>
+  const statusOf = (sessionId: string, date: string): Status =>
     logBySession.get(sessionId)?.status ?? (date < today ? "missed" : "planned");
   const next = bundle.sessions.find((s) => s.date >= today && statusOf(s.id, s.date) !== "completed");
   const weekIdx = (analytics.currentWeek ?? (today < bundle.plan.startDate ? 1 : bundle.plan.totalWeeks)) - 1;
+  const weekStart = bundle.weeks[weekIdx]?.startDate ?? bundle.plan.startDate;
   const weekSessions = bundle.sessions.filter((s) => s.weekIndex === weekIdx);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const progress = analytics.currentWeek ? (analytics.currentWeek / analytics.totalWeeks) * 100 : 0;
+  const weeksLeft = analytics.weeksToCompetition != null ? Math.max(0, Math.ceil(analytics.weeksToCompetition)) : null;
+  const doneThisWeek = weekSessions.filter((s) => statusOf(s.id, s.date) === "completed").length;
 
   return (
     <>
-      <PageTitle
-        sub={
-          analytics.currentWeek
-            ? `Тиждень ${analytics.currentWeek} з ${analytics.totalWeeks} · ${analytics.currentPhase ? PHASE_LABELS[analytics.currentPhase] : ""}${
-                analytics.weeksToCompetition != null ? ` · до змагань ${Math.max(0, Math.ceil(analytics.weeksToCompetition))} тиж.` : ""
-              }`
-            : `План стартує ${formatHuman(bundle.plan.startDate)}`
-        }
-      >
-        Сьогодні
-      </PageTitle>
+      <header className="mb-5 px-1">
+        <p className="text-sm font-semibold text-muted">{formatHuman(today)}</p>
+        <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{greeting(profile?.name ?? "")} 👋</h1>
+      </header>
+
+      {/* Головна картка: фаза, прогрес циклу, відлік до змагань */}
+      <section className="hero mb-4 rounded-3xl p-5 shadow-card">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold opacity-80">
+              {analytics.currentWeek ? `Тиждень ${analytics.currentWeek} з ${analytics.totalWeeks}` : `Старт ${formatHuman(bundle.plan.startDate)}`}
+            </p>
+            <p className="text-2xl font-extrabold">
+              {analytics.currentPhase ? PHASE_LABELS[analytics.currentPhase] : "Підготовка"}
+            </p>
+          </div>
+          {weeksLeft != null && (
+            <div className="rounded-2xl bg-white/15 px-3 py-2 text-right backdrop-blur">
+              <p className="flex items-center justify-end gap-1 text-xs font-semibold opacity-80">
+                <IconTrophy width={14} height={14} /> до змагань
+              </p>
+              <p className="tabular text-xl font-extrabold">{weeksLeft} тиж.</p>
+            </div>
+          )}
+        </div>
+        <ProgressBar value={progress} />
+        <p className="mt-2 text-xs font-medium opacity-80">
+          Цього тижня: {doneThisWeek} з {weekSessions.length} тренувань
+        </p>
+      </section>
+
+      {/* Тиждень по днях */}
+      <div className="mb-6 grid grid-cols-7 gap-1.5">
+        {days.map((d) => {
+          const s = weekSessions.find((x) => x.date === d);
+          const st = s ? statusOf(s.id, s.date) : null;
+          const isToday = d === today;
+          const dot =
+            st === "completed" ? "bg-ok" : st === "missed" ? "bg-danger" : st === "skipped" ? "bg-warn" : s ? "bg-accent" : "bg-transparent";
+          const inner = (
+            <>
+              <span className="text-[11px] font-semibold text-muted">{DAY_SHORT[parseDate(d).getUTCDay()]}</span>
+              <span className="tabular text-base font-bold">{parseDate(d).getUTCDate()}</span>
+              <span className={`size-1.5 rounded-full ${dot}`} />
+            </>
+          );
+          const cls = `flex flex-col items-center gap-1 rounded-2xl py-2 ${isToday ? "bg-accent-soft ring-2 ring-accent" : s ? "bg-surface" : ""}`;
+          return s ? (
+            <Link key={d} href={`/log/${s.id}`} className={cls} aria-label={`${formatHuman(d)}: ${s.title}`}>
+              {inner}
+            </Link>
+          ) : (
+            <div key={d} className={cls}>
+              {inner}
+            </div>
+          );
+        })}
+      </div>
 
       {next ? (
-        <Card className="mb-5 border-accent">
+        <Card>
           <div className="mb-1 flex items-center justify-between gap-2">
-            <span className="text-sm text-muted">{next.date === today ? "Тренування сьогодні" : `Наступне: ${formatHuman(next.date)}`}</span>
+            <span className="text-sm font-semibold text-muted">
+              {next.date === today ? "Сьогодні" : `Наступне · ${formatHuman(next.date)}`}
+            </span>
             <Badge tone={STATUS[statusOf(next.id, next.date)].tone}>{STATUS[statusOf(next.id, next.date)].label}</Badge>
           </div>
-          <h2 className="mb-3 text-lg font-semibold">{next.title}</h2>
-          <ul className="mb-4 space-y-1.5">
+          <h2 className="mb-4 text-xl font-bold">{next.title.split(" · ")[1] ?? next.title}</h2>
+          <ul className="mb-5 space-y-2">
             {bundle.exercises
               .filter((e) => e.sessionId === next.id)
               .map((e) => (
-                <li key={e.id} className="flex justify-between gap-3 text-sm">
-                  <span>{LIFT_LABELS[e.lift]}</span>
-                  <span className="font-mono text-muted">{describePlanned(e)}</span>
+                <li key={e.id} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-4 py-3">
+                  <LiftName lift={e.lift} className="font-semibold" />
+                  <span className="text-right">
+                    <span className="tabular block font-bold">
+                      {e.sets}×{e.reps} · {e.weightKg} кг
+                    </span>
+                    <span className="text-xs text-muted">RPE {e.targetRpe}</span>
+                  </span>
                 </li>
               ))}
           </ul>
-          <Link href={`/log/${next.id}`} className="flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-text">
-            {logBySession.has(next.id) ? "Продовжити запис" : "Почати тренування"}
+          <Link
+            href={`/log/${next.id}`}
+            className="flex min-h-12 items-center justify-center rounded-2xl bg-accent px-4 text-[15px] font-semibold text-accent-text shadow-card transition active:scale-[0.97]"
+          >
+            {logBySession.has(next.id) ? "Продовжити тренування" : "Почати тренування"}
           </Link>
         </Card>
       ) : (
-        <Card className="mb-5">
-          <p>Усі тренування плану завершено. Час для нового циклу — згенеруйте план у профілі.</p>
-        </Card>
+        <EmptyState title="Цикл завершено 🎉">Час для нового плану — згенеруйте його в профілі.</EmptyState>
       )}
 
-      <h2 className="mb-2 font-semibold">Цей тиждень</h2>
-      <ul className="space-y-2">
-        {weekSessions.map((s) => {
-          const st = STATUS[statusOf(s.id, s.date)];
-          return (
-            <li key={s.id}>
-              <Link href={`/log/${s.id}`} className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3">
-                <span>
-                  <span className="block text-sm text-muted">{formatHuman(s.date)}</span>
-                  <span className="text-sm font-medium">{s.title}</span>
-                </span>
-                <Badge tone={st.tone}>{st.label}</Badge>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="mt-6 text-sm">
-        <Link href="/coach" className="font-semibold text-accent">
-          Розбір тижня з тренером →
-        </Link>
-      </div>
+      <SectionTitle>Тренер</SectionTitle>
+      <Link href="/coach" className="flex items-center gap-4 rounded-3xl border border-border bg-surface p-4 shadow-card">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+          <IconCoach />
+        </span>
+        <span className="flex-1">
+          <span className="block font-bold">Розбір тижня</span>
+          <span className="text-sm text-muted">AI-тренер подивиться на щоденник і підкаже, що змінити</span>
+        </span>
+        <IconChevron className="text-muted" />
+      </Link>
     </>
   );
 }

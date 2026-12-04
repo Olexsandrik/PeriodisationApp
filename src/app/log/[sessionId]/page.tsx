@@ -3,9 +3,10 @@
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { describePlanned } from "@/coach/buildContext";
-import { Button, Card, ErrorNote, Input, Loading, PageTitle, Textarea } from "@/components/ui";
+import { IconCheck, IconCoach, IconPlus, IconX } from "@/components/icons";
+import { Button, Card, ErrorNote, Input, LiftName, Loading, PageTitle, ProgressBar, SuccessNote, Textarea } from "@/components/ui";
 import { getRepositories } from "@/data";
-import { LIFT_LABELS, type PlannedExercise, type WorkoutStatus } from "@/domain/entities";
+import type { PlannedExercise, WorkoutStatus } from "@/domain/entities";
 import { runCoachReview } from "@/lib/app";
 import { formatHuman, nowIso } from "@/lib/dates";
 import { useAsync } from "@/lib/useAsync";
@@ -130,45 +131,70 @@ function LogForm({ data, onSaved }: { data: SessionData; onSaved: () => void }) 
     }
   }
 
+  const totalSets = exercises.reduce((n, ex) => n + (rows[ex.id]?.length ?? 0), 0);
+  const doneSets = exercises.reduce((n, ex) => n + (rows[ex.id]?.filter((r) => r.done).length ?? 0), 0);
+  const [phase, title] = session.title.includes(" · ") ? session.title.split(" · ") : [null, session.title];
+
   return (
     <>
-      <PageTitle sub={formatHuman(session.date)}>{session.title}</PageTitle>
+      <PageTitle eyebrow={phase ?? undefined} sub={formatHuman(session.date)}>
+        {title}
+      </PageTitle>
+
+      <div className="sticky top-2 z-10 mb-4 rounded-2xl border border-border bg-surface/90 px-4 py-3 shadow-card backdrop-blur">
+        <div className="mb-1.5 flex justify-between text-sm font-semibold">
+          <span>Виконано підходів</span>
+          <span className="tabular text-accent">
+            {doneSets} / {totalSets}
+          </span>
+        </div>
+        <div className="text-accent">
+          <ProgressBar value={totalSets ? (doneSets / totalSets) * 100 : 0} />
+        </div>
+      </div>
+
       <div className="space-y-4">
         {exercises.map((ex) => (
           <Card key={ex.id}>
-            <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h2 className="font-semibold">{LIFT_LABELS[ex.lift]}</h2>
-              <span className="font-mono text-sm text-muted">{describePlanned(ex)}</span>
+            <div className="mb-4 flex items-start justify-between gap-2">
+              <LiftName lift={ex.lift} className="text-lg font-bold" />
+              <span className="tabular rounded-xl bg-surface-2 px-2.5 py-1 text-right text-xs font-semibold text-muted">
+                план: {describePlanned(ex)}
+              </span>
             </div>
-            <div className="mb-1 grid grid-cols-[2rem_1fr_1fr_1fr_2rem] gap-2 text-xs text-muted">
-              <span>✓</span>
-              <span>кг</span>
-              <span>повт.</span>
-              <span>RPE</span>
+            <div className="mb-2 grid grid-cols-[2.75rem_1fr_1fr_1fr_1.75rem] gap-2 px-0.5 text-[11px] font-semibold tracking-wide text-muted uppercase">
+              <span className="text-center">#</span>
+              <span className="text-center">кг</span>
+              <span className="text-center">повт.</span>
+              <span className="text-center">RPE</span>
               <span />
             </div>
             <div className="space-y-2">
               {(rows[ex.id] ?? []).map((row, i) => (
-                <div key={i} className="space-y-1">
-                  <div className="grid grid-cols-[2rem_1fr_1fr_1fr_2rem] items-center gap-2">
-                    <input
-                      type="checkbox"
+                <div key={i} className="space-y-1.5">
+                  <div className="grid grid-cols-[2.75rem_1fr_1fr_1fr_1.75rem] items-center gap-2">
+                    <button
+                      role="checkbox"
+                      aria-checked={row.done}
                       aria-label={`Підхід ${i + 1} виконано`}
-                      className="size-6 accent-[var(--accent)]"
-                      checked={row.done}
-                      onChange={(e) => update(ex.id, i, { done: e.target.checked })}
-                    />
-                    <Input inputMode="decimal" aria-label="Вага" value={row.weightKg} onChange={(e) => update(ex.id, i, { weightKg: e.target.value })} />
-                    <Input inputMode="numeric" aria-label="Повтори" value={row.reps} onChange={(e) => update(ex.id, i, { reps: e.target.value })} />
-                    <Input inputMode="decimal" aria-label="RPE" placeholder={String(ex.targetRpe)} value={row.rpe} onChange={(e) => update(ex.id, i, { rpe: e.target.value })} />
-                    <button className="text-muted" aria-label="Видалити підхід" onClick={() => removeSet(ex.id, i)}>
-                      ×
+                      onClick={() => update(ex.id, i, { done: !row.done })}
+                      className={`tabular flex size-11 items-center justify-center rounded-2xl text-sm font-bold transition active:scale-90 ${
+                        row.done ? "bg-ok text-bg" : "bg-surface-2 text-muted"
+                      }`}
+                    >
+                      {row.done ? <IconCheck width={20} height={20} strokeWidth={3} /> : i + 1}
+                    </button>
+                    <Input className="tabular px-2 text-center font-semibold" inputMode="decimal" aria-label="Вага" value={row.weightKg} onChange={(e) => update(ex.id, i, { weightKg: e.target.value })} />
+                    <Input className="tabular px-2 text-center font-semibold" inputMode="numeric" aria-label="Повтори" value={row.reps} onChange={(e) => update(ex.id, i, { reps: e.target.value })} />
+                    <Input className="tabular px-2 text-center font-semibold" inputMode="decimal" aria-label="RPE" placeholder={String(ex.targetRpe)} value={row.rpe} onChange={(e) => update(ex.id, i, { rpe: e.target.value })} />
+                    <button className="flex justify-center text-muted" aria-label="Видалити підхід" onClick={() => removeSet(ex.id, i)}>
+                      <IconX width={18} height={18} />
                     </button>
                   </div>
                   {row.done && (
                     <Input
-                      className="py-1.5 text-sm"
-                      placeholder="Нотатка до підходу (техніка, відчуття)"
+                      className="py-2 text-sm"
+                      placeholder="Нотатка: техніка, відчуття…"
                       value={row.note}
                       onChange={(e) => update(ex.id, i, { note: e.target.value })}
                     />
@@ -176,23 +202,20 @@ function LogForm({ data, onSaved }: { data: SessionData; onSaved: () => void }) 
                 </div>
               ))}
             </div>
-            <Button variant="ghost" className="mt-2" onClick={() => addSet(ex)}>
-              + підхід
+            <Button variant="ghost" className="mt-2 w-full" onClick={() => addSet(ex)}>
+              <IconPlus width={18} height={18} /> Додати підхід
             </Button>
           </Card>
         ))}
 
         <Card>
-          <h2 className="mb-2 font-semibold">Нотатки до тренування</h2>
-          <Textarea
-            placeholder="Самопочуття, сон, біль, техніка — тренер це читає."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
+          <h2 className="mb-1 font-bold">Як пройшло?</h2>
+          <p className="mb-3 text-sm text-muted">Самопочуття, сон, біль, техніка — тренер це читає.</p>
+          <Textarea placeholder="Наприклад: присід важкий, коліно ок, спав 6 годин" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Card>
 
         {actionError && <ErrorNote>{actionError}</ErrorNote>}
-        {message && <p className="text-sm text-ok">{message}</p>}
+        {message && <SuccessNote>{message}</SuccessNote>}
 
         <div className="flex flex-col gap-2">
           <Button disabled={busy !== null} onClick={() => save("completed")}>
@@ -208,6 +231,7 @@ function LogForm({ data, onSaved }: { data: SessionData; onSaved: () => void }) 
           </div>
           {log?.status === "completed" && (
             <Button variant="secondary" disabled={busy !== null} onClick={review}>
+              <IconCoach width={18} height={18} />
               {busy === "review" ? "Тренер аналізує…" : "Розбір тренування"}
             </Button>
           )}

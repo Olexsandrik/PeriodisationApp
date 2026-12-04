@@ -2,13 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { describePlanned } from "@/coach/buildContext";
-import { Badge, Button, Card, ErrorNote, Loading, PageTitle } from "@/components/ui";
+import { IconCheck, IconChevron } from "@/components/icons";
+import { Badge, Button, Card, EmptyState, ErrorNote, LiftName, Loading, PageTitle, SectionTitle, type Tone } from "@/components/ui";
 import { getRepositories } from "@/data";
-import { LIFT_LABELS, PERIODIZATION_LABELS, PHASE_LABELS } from "@/domain/entities";
+import { PHASE_LABELS, type Phase } from "@/domain/entities";
 import { loadPlanState } from "@/lib/app";
 import { formatHuman } from "@/lib/dates";
 import { useAsync } from "@/lib/useAsync";
+
+const PHASE_TONE: Partial<Record<Phase, Tone>> = {
+  deload: "ok",
+  peaking: "warn",
+  taper: "warn",
+  competition: "danger",
+};
 
 export default function PlanPage() {
   const { data, loading, error, reload } = useAsync(async () => {
@@ -22,11 +29,11 @@ export default function PlanPage() {
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!data?.bundle) {
     return (
-      <Card>
-        <Link className="font-semibold text-accent" href="/settings">
+      <EmptyState title="Плану ще немає">
+        <Link className="mt-3 inline-block font-semibold text-accent" href="/settings">
           Згенерувати план →
         </Link>
-      </Card>
+      </EmptyState>
     );
   }
 
@@ -43,70 +50,102 @@ export default function PlanPage() {
 
   return (
     <>
-      <PageTitle
-        sub={`${PERIODIZATION_LABELS[bundle.plan.type]} · ${bundle.plan.totalWeeks} тижнів · ${bundle.plan.daysPerWeek} трен./тиж.${
-          bundle.plan.competitionDate ? ` · змагання ${formatHuman(bundle.plan.competitionDate)}` : ""
-        }`}
-      >
+      <PageTitle eyebrow="Твій план" sub={`${bundle.plan.totalWeeks} тижнів · ${bundle.plan.daysPerWeek} тренування на тиждень${
+        bundle.plan.competitionDate ? ` · змагання ${formatHuman(bundle.plan.competitionDate)}` : ""
+      }`}>
         {bundle.plan.name}
       </PageTitle>
 
-      <ol className="space-y-2">
+      {/* Смуга фаз циклу */}
+      <div className="mb-6 flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+        {bundle.weeks.map((w) => (
+          <span
+            key={w.id}
+            className={`flex-1 ${w.weekIndex < current ? "bg-accent" : w.weekIndex === current ? "bg-accent animate-pulse" : "bg-surface-2"}`}
+          />
+        ))}
+      </div>
+
+      <ol className="space-y-2.5">
         {bundle.weeks.map((w) => {
           const isOpen = expanded === w.weekIndex;
+          const isCurrent = w.weekIndex === current;
           const sessions = bundle.sessions.filter((s) => s.weekIndex === w.weekIndex);
+          const doneCount = sessions.filter((s) => done.has(s.id)).length;
           return (
             <li key={w.id}>
-              <Card className={w.weekIndex === current ? "border-accent" : ""}>
-                <button className="flex w-full items-center justify-between gap-3 text-left" onClick={() => setOpen(isOpen ? -1 : w.weekIndex)} aria-expanded={isOpen}>
-                  <span>
-                    <span className="font-semibold">Тиждень {w.weekIndex + 1}</span>
-                    <span className="ml-2 text-sm text-muted">{formatHuman(w.startDate)}</span>
+              <section className={`rounded-3xl border bg-surface shadow-card ${isCurrent ? "border-accent" : "border-border"}`}>
+                <button
+                  className="flex w-full items-center gap-3 p-4 text-left"
+                  onClick={() => setOpen(isOpen ? -1 : w.weekIndex)}
+                  aria-expanded={isOpen}
+                >
+                  <span
+                    className={`tabular flex size-11 shrink-0 items-center justify-center rounded-2xl text-lg font-extrabold ${
+                      isCurrent ? "bg-accent text-accent-text" : "bg-surface-2"
+                    }`}
+                  >
+                    {w.weekIndex + 1}
                   </span>
-                  <Badge tone={w.phase === "deload" ? "ok" : w.phase === "competition" ? "accent" : "neutral"}>{PHASE_LABELS[w.phase]}</Badge>
+                  <span className="flex-1">
+                    <span className="block font-bold">{isCurrent ? "Цей тиждень" : `Тиждень ${w.weekIndex + 1}`}</span>
+                    <span className="text-sm text-muted">
+                      {formatHuman(w.startDate)} · {doneCount}/{sessions.length}
+                    </span>
+                  </span>
+                  <Badge tone={PHASE_TONE[w.phase] ?? (isCurrent ? "accent" : "neutral")}>{PHASE_LABELS[w.phase]}</Badge>
+                  <IconChevron width={18} height={18} className={`text-muted transition ${isOpen ? "rotate-90" : ""}`} />
                 </button>
                 {isOpen && (
-                  <div className="mt-3 space-y-3">
+                  <div className="space-y-2 px-4 pb-4">
                     {sessions.map((s) => (
-                      <Link key={s.id} href={`/log/${s.id}`} className="block rounded-xl bg-surface-2 p-3">
-                        <div className="mb-1 flex justify-between text-sm">
-                          <span className="font-medium">{formatHuman(s.date)}</span>
-                          {done.has(s.id) && <span className="text-ok">✓</span>}
+                      <Link key={s.id} href={`/log/${s.id}`} className="block rounded-2xl bg-surface-2 p-3.5">
+                        <div className="mb-2 flex items-center justify-between text-sm">
+                          <span className="font-semibold">{formatHuman(s.date)}</span>
+                          {done.has(s.id) && (
+                            <span className="flex size-6 items-center justify-center rounded-full bg-ok text-bg">
+                              <IconCheck width={14} height={14} strokeWidth={3} />
+                            </span>
+                          )}
                         </div>
-                        {bundle.exercises
-                          .filter((e) => e.sessionId === s.id)
-                          .map((e) => (
-                            <div key={e.id} className="flex justify-between gap-2 text-sm">
-                              <span>{LIFT_LABELS[e.lift]}</span>
-                              <span className="font-mono text-muted">{describePlanned(e)}</span>
-                            </div>
-                          ))}
+                        <div className="space-y-1">
+                          {bundle.exercises
+                            .filter((e) => e.sessionId === s.id)
+                            .map((e) => (
+                              <div key={e.id} className="flex justify-between gap-2 text-sm">
+                                <LiftName lift={e.lift} />
+                                <span className="tabular text-muted">
+                                  {e.sets}×{e.reps} · <span className="font-semibold text-text">{e.weightKg} кг</span> · RPE {e.targetRpe}
+                                </span>
+                              </div>
+                            ))}
+                        </div>
                       </Link>
                     ))}
                   </div>
                 )}
-              </Card>
+              </section>
             </li>
           );
         })}
       </ol>
 
       {revisions.length > 0 && (
-        <section className="mt-8">
-          <h2 className="mb-2 font-semibold">Зміни плану</h2>
-          <ul className="space-y-2">
+        <>
+          <SectionTitle>Зміни плану</SectionTitle>
+          <ul className="space-y-2.5">
             {revisions.map((r) => (
               <li key={r.id}>
                 <Card className="text-sm">
-                  <div className="mb-1 flex items-center justify-between gap-2">
-                    <span className="text-muted">
-                      Ревізія {r.revision} · {new Date(r.createdAt).toLocaleDateString("uk-UA")} · {r.changes.length} вправ
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="font-semibold text-muted">
+                      {new Date(r.createdAt).toLocaleDateString("uk-UA")} · {r.changes.length} вправ
                     </span>
-                    {r.revertedAt ? <Badge>Відкочено</Badge> : null}
+                    {r.revertedAt ? <Badge>Відкочено</Badge> : <Badge tone="accent">Ревізія {r.revision}</Badge>}
                   </div>
-                  <p className="mb-2">{r.reason}</p>
+                  <p className="mb-3">{r.reason}</p>
                   {!r.revertedAt && (
-                    <Button variant="secondary" onClick={() => revert(r.id)}>
+                    <Button variant="secondary" className="w-full" onClick={() => revert(r.id)}>
                       Відкотити
                     </Button>
                   )}
@@ -114,7 +153,7 @@ export default function PlanPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </>
       )}
     </>
   );

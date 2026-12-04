@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, Card, ErrorNote, Loading, PageTitle } from "@/components/ui";
+import { IconChevron, IconCoach } from "@/components/icons";
+import { Badge, EmptyState, ErrorNote, Loading, PageTitle, SectionTitle } from "@/components/ui";
 import { getRepositories } from "@/data";
 import { loadPlanState, runCoachReview } from "@/lib/app";
 import { useAsync } from "@/lib/useAsync";
@@ -22,11 +23,11 @@ export default function CoachPage() {
   if (error || !data) return <ErrorNote>{error}</ErrorNote>;
   if (!data.state.bundle) {
     return (
-      <Card>
-        <Link className="font-semibold text-accent" href="/settings">
-          Спочатку згенеруйте план →
+      <EmptyState title="Спочатку потрібен план">
+        <Link className="mt-3 inline-block font-semibold text-accent" href="/settings">
+          Згенерувати план →
         </Link>
-      </Card>
+      </EmptyState>
     );
   }
 
@@ -44,37 +45,55 @@ export default function CoachPage() {
 
   return (
     <>
-      <PageTitle sub="Тренер бачить профіль, аналітику, щоденник за 3 тижні і свої попередні поради. План змінюєте тільки ви.">
-        AI-тренер
+      <PageTitle eyebrow="AI-тренер" sub="Бачить профіль, аналітику, щоденник за 3 тижні і свої попередні поради. План змінюєте тільки ви.">
+        Розбір тренувань
       </PageTitle>
 
-      <Button className="mb-2 w-full" disabled={busy} onClick={reviewWeek}>
-        {busy ? "Тренер аналізує тиждень…" : "Розбір тижня"}
-      </Button>
-      <p className="mb-6 text-xs text-muted">Розбір окремого тренування — кнопка на екрані завершеного тренування.</p>
+      <section className="hero mb-2 rounded-3xl p-5 shadow-card">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-white/15">
+            <IconCoach />
+          </span>
+          <div>
+            <p className="text-lg font-extrabold">Як пройшов тиждень?</p>
+            <p className="text-sm opacity-80">Тренер порівняє план і факт, RPE та нотатки</p>
+          </div>
+        </div>
+        <button
+          disabled={busy}
+          onClick={reviewWeek}
+          className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-white text-[15px] font-bold text-black transition active:scale-[0.97] disabled:opacity-60"
+        >
+          {busy ? "Тренер аналізує тиждень…" : "Розбір тижня"}
+        </button>
+      </section>
+      <p className="mb-2 px-1 text-xs text-muted">Розбір окремого тренування — кнопка на екрані завершеного тренування.</p>
       {runError && (
         <div className="mb-4">
           <ErrorNote>{runError}</ErrorNote>
         </div>
       )}
 
-      <h2 className="mb-2 font-semibold">Історія розборів</h2>
+      <SectionTitle>Історія розборів</SectionTitle>
       {data.reviews.length === 0 ? (
-        <p className="text-sm text-muted">Ще немає розборів.</p>
+        <EmptyState title="Ще немає розборів">Після першого тижня тренувань натисніть «Розбір тижня».</EmptyState>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-2.5">
           {data.reviews.map((r) => {
             const pending = r.decisions.filter((d) => d.status === "pending").length;
             return (
               <li key={r.id}>
-                <Link href={`/coach/${r.id}`} className="block rounded-2xl border border-border bg-surface p-3">
-                  <div className="mb-1 flex flex-wrap items-center gap-2 text-sm">
-                    <span className="text-muted">{new Date(r.createdAt).toLocaleDateString("uk-UA")}</span>
-                    <Badge>{r.kind === "week" ? `Тиждень ${r.weekIndex + 1}` : "Тренування"}</Badge>
-                    {r.response.safetyFlag && <Badge tone="danger">Увага</Badge>}
-                    {pending > 0 && <Badge tone="accent">{pending} без рішення</Badge>}
-                  </div>
-                  <p className="line-clamp-2 text-sm">{r.response.summary}</p>
+                <Link href={`/coach/${r.id}`} className="flex items-center gap-3 rounded-3xl border border-border bg-surface p-4 shadow-card">
+                  <span className="flex-1">
+                    <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                      <Badge tone="accent">{r.kind === "week" ? `Тиждень ${r.weekIndex + 1}` : "Тренування"}</Badge>
+                      {r.response.safetyFlag && <Badge tone="danger">Увага</Badge>}
+                      {pending > 0 && <Badge tone="warn">{pending} без рішення</Badge>}
+                      <span className="text-xs text-muted">{new Date(r.createdAt).toLocaleDateString("uk-UA")}</span>
+                    </span>
+                    <span className="line-clamp-2 text-sm">{r.response.summary}</span>
+                  </span>
+                  <IconChevron className="shrink-0 text-muted" />
                 </Link>
               </li>
             );

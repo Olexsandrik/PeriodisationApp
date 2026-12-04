@@ -1,6 +1,8 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { Lift } from "@/domain/entities";
+import { LIFT_LABELS } from "@/domain/entities";
 
-const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -10,16 +12,16 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   const styles: Record<Variant, string> = {
-    primary: "bg-accent text-accent-text",
+    primary: "bg-accent text-accent-text shadow-card",
     secondary: "bg-surface-2 text-text",
-    ghost: "text-muted",
+    ghost: "text-accent",
     danger: "bg-danger text-white",
   };
   return (
     <button
       {...props}
       className={cx(
-        "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50",
+        "inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-semibold transition active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100",
         styles[variant],
         className,
       )}
@@ -28,14 +30,24 @@ export function Button({
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cx("rounded-2xl border border-border bg-surface p-4", className)}>{children}</section>;
+  return <section className={cx("rounded-3xl border border-border bg-surface p-5 shadow-card", className)}>{children}</section>;
 }
 
-export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <header className="mb-5">
-      <h1 className="text-2xl font-bold tracking-tight">{children}</h1>
-      {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
+    <div className="mt-7 mb-3 flex items-center justify-between px-1">
+      <h2 className="text-lg font-bold tracking-tight">{children}</h2>
+      {action}
+    </div>
+  );
+}
+
+export function PageTitle({ children, sub, eyebrow }: { children: ReactNode; sub?: ReactNode; eyebrow?: ReactNode }) {
+  return (
+    <header className="mb-6 px-1">
+      {eyebrow && <p className="mb-1 text-sm font-semibold text-accent">{eyebrow}</p>}
+      <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{children}</h1>
+      {sub && <p className="mt-1.5 text-[15px] text-muted">{sub}</p>}
     </header>
   );
 }
@@ -43,42 +55,89 @@ export function PageTitle({ children, sub }: { children: ReactNode; sub?: ReactN
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold text-muted">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-xs text-muted">{hint}</span>}
     </label>
   );
 }
 
-const inputCls = "w-full rounded-xl border border-border bg-surface-2 px-3 py-2.5 outline-none focus:border-accent";
+const inputCls =
+  "w-full rounded-2xl border border-transparent bg-surface-2 px-4 py-3 text-text placeholder:text-muted/70 outline-none transition focus:border-accent focus:bg-surface";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputCls, props.className)} />;
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={3} {...props} className={cx(inputCls, props.className)} />;
+  return <textarea rows={3} {...props} className={cx(inputCls, "resize-none", props.className)} />;
 }
 
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={cx(inputCls, props.className)} />;
+  return <select {...props} className={cx(inputCls, "appearance-none", props.className)} />;
 }
 
-export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "ok" | "warn" | "danger" | "accent" }) {
-  const tones = {
+export type Tone = "neutral" | "ok" | "warn" | "danger" | "accent";
+
+export function Badge({ children, tone = "neutral" }: { children: ReactNode; tone?: Tone }) {
+  const tones: Record<Tone, string> = {
     neutral: "bg-surface-2 text-muted",
-    ok: "bg-surface-2 text-ok",
-    warn: "bg-surface-2 text-warn",
-    danger: "bg-danger-bg text-danger",
-    accent: "bg-surface-2 text-accent",
+    ok: "bg-ok-soft text-ok",
+    warn: "bg-warn-soft text-warn",
+    danger: "bg-danger-soft text-danger",
+    accent: "bg-accent-soft text-accent",
   };
-  return <span className={cx("inline-block rounded-full px-2 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
+  return (
+    <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap", tones[tone])}>
+      {children}
+    </span>
+  );
+}
+
+const LIFT_DOT: Record<Lift, string> = { squat: "bg-squat", bench: "bg-bench", deadlift: "bg-deadlift" };
+
+/** Назва вправи з кольоровою міткою (кожна вправа має свій колір у всіх темах). */
+export function LiftName({ lift, className }: { lift: Lift; className?: string }) {
+  return (
+    <span className={cx("inline-flex items-center gap-2", className)}>
+      <span className={cx("size-2.5 shrink-0 rounded-full", LIFT_DOT[lift])} />
+      {LIFT_LABELS[lift]}
+    </span>
+  );
+}
+
+export function ProgressBar({ value, className }: { value: number; className?: string }) {
+  const pct = Math.max(0, Math.min(100, value));
+  return (
+    <div className={cx("h-2 overflow-hidden rounded-full bg-current/20", className)} role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full bg-current transition-all" style={{ width: `${pct}%` }} />
+    </div>
+  );
 }
 
 export function ErrorNote({ children }: { children: ReactNode }) {
-  return <p className="rounded-xl bg-danger-bg p-3 text-sm text-danger">{children}</p>;
+  return <p className="rounded-2xl bg-danger-soft p-4 text-sm font-medium text-danger">{children}</p>;
+}
+
+export function SuccessNote({ children }: { children: ReactNode }) {
+  return <p className="rounded-2xl bg-ok-soft p-4 text-sm font-medium text-ok">{children}</p>;
 }
 
 export function Loading() {
-  return <p className="py-10 text-center text-sm text-muted">Завантаження…</p>;
+  return (
+    <div className="space-y-3 py-6" aria-label="Завантаження">
+      <div className="h-8 w-2/3 animate-pulse rounded-xl bg-surface-2" />
+      <div className="h-36 animate-pulse rounded-3xl bg-surface-2" />
+      <div className="h-20 animate-pulse rounded-3xl bg-surface-2" />
+    </div>
+  );
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <Card className="text-center">
+      <p className="mb-1 text-lg font-bold">{title}</p>
+      <div className="text-sm text-muted">{children}</div>
+    </Card>
+  );
 }
