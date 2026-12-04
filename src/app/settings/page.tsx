@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getAccessCode, setAccessCode, verifyAccessCode } from "@/coach/client";
+import { useAuth } from "@/components/AuthProvider";
 import { ThemePicker } from "@/components/ThemePicker";
 import { Button, Card, ErrorNote, Field, Input, LiftName, Loading, PageTitle, Select, SuccessNote, Textarea } from "@/components/ui";
 import { getRepositories, type NewEntity } from "@/data";
+import { hasLocalData, importLocalData } from "@/data/importLocal";
 import {
   LIFT_LABELS,
   LIFTS,
@@ -16,6 +18,7 @@ import {
   type Profile,
 } from "@/domain/entities";
 import { generateAndSavePlan } from "@/lib/app";
+import { getSupabase } from "@/lib/supabase/client";
 import { useAsync } from "@/lib/useAsync";
 
 const EMPTY: NewEntity<Profile> = {
@@ -37,14 +40,65 @@ const EMPTY: NewEntity<Profile> = {
 const num = (v: string): number | null => (v.trim() === "" ? null : Number(v.replace(",", ".")));
 
 export default function SettingsPage() {
-  const { data, loading, error } = useAsync(async () => {
+  const { data, loading, error, reload } = useAsync(async () => {
     const repos = getRepositories();
     const [profile, plan] = await Promise.all([repos.profile.get(), repos.plans.getActive()]);
-    return { profile, hasPlan: Boolean(plan) };
+    const canImport = !profile && !plan && (await hasLocalData().catch(() => false));
+    return { profile, hasPlan: Boolean(plan), canImport };
   });
-  if (loading) return <Loading />;
+  if (loading && !data) return <Loading />;
   if (error || !data) return <ErrorNote>{error}</ErrorNote>;
-  return <SettingsForm initial={data.profile ?? EMPTY} firstRun={!data.hasPlan} />;
+  return (
+    <>
+      {data.canImport && <ImportLocalCard onDone={reload} />}
+      <SettingsForm key={data.profile?.updatedAt ?? "new"} initial={data.profile ?? EMPTY} firstRun={!data.hasPlan} />
+    </>
+  );
+}
+
+/** Дані, створені на цьому пристрої до появи акаунтів, можна перенести в акаунт. */
+function ImportLocalCard({ onDone }: { onDone: () => void }) {
+  const { user } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function run() {
+    if (!user) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await importLocalData(getSupabase(), user.id);
+      onDone();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card className="mb-4 space-y-3 border-accent">
+      <h2 className="text-lg font-bold">На цьому пристрої є ваші дані</h2>
+      <p className="text-sm text-muted">Профіль, план і щоденник, створені до входу. Перенести їх в акаунт?</p>
+      {error && <ErrorNote>{error}</ErrorNote>}
+      <Button className="w-full" disabled={busy} onClick={run}>
+        {busy ? "Переношу…" : "Перенести в акаунт"}
+      </Button>
+    </Card>
+  );
+}
+
+function AccountCard() {
+  const { user, signOut } = useAuth();
+  return (
+    <Card className="space-y-3">
+      <h2 className="text-lg font-bold">Акаунт</h2>
+      <p className="text-sm text-muted">
+        Ви увійшли як <span className="font-semibold text-text">{user?.email}</span>
+      </p>
+      <Button variant="secondary" className="w-full" onClick={() => confirm("Вийти з акаунта?") && signOut()}>
+        Вийти
+      </Button>
+    </Card>
+  );
 }
 
 function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firstRun: boolean }) {
@@ -262,6 +316,8 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
           </Button>
           {codeStatus && <p className="text-sm text-muted">{codeStatus}</p>}
         </Card>
+
+        <AccountCard />
       </div>
     </>
   );

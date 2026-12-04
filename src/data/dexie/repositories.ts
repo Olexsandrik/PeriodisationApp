@@ -12,7 +12,7 @@ import type {
   WorkoutLog,
 } from "@/domain/entities";
 import { nowIso } from "@/lib/dates";
-import { uuid } from "@/lib/uuid";
+import { stamp } from "../stamp";
 import type {
   CoachReviewRepository,
   GeneratedPlan,
@@ -24,17 +24,6 @@ import type {
   Repositories,
 } from "../repositories";
 import type { PeriodisationDB } from "./db";
-
-function stamp<T>(userId: string, input: NewEntity<T>, existing?: BaseEntity): T {
-  const now = nowIso();
-  return {
-    ...input,
-    id: input.id ?? existing?.id ?? uuid(),
-    userId,
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
-  } as T;
-}
 
 class DexieProfileRepository implements ProfileRepository {
   constructor(private db: PeriodisationDB, private userId: string) {}
@@ -201,7 +190,7 @@ class DexieLogRepository implements LogRepository {
   }
 }
 
-class DexieCoachReviewRepository implements CoachReviewRepository {
+export class DexieCoachReviewRepository implements CoachReviewRepository {
   constructor(private db: PeriodisationDB, private userId: string) {}
 
   async list(planId: string): Promise<CoachReview[]> {
