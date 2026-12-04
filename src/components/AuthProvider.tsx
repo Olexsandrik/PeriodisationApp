@@ -64,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return (
     <AuthContext.Provider value={{ user, signOut }}>
       {content}
-      {!isPublic && user && <BottomNav />}
+      {!isPublic && user && !pathname.startsWith("/onboarding") && <BottomNav />}
     </AuthContext.Provider>
   );
 }

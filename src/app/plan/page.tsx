@@ -30,7 +30,7 @@ export default function PlanPage() {
   if (!data?.bundle) {
     return (
       <EmptyState title="Плану ще немає">
-        <Link className="mt-3 inline-block font-semibold text-accent" href="/settings">
+        <Link className="mt-3 inline-block font-semibold text-accent" href="/onboarding">
           Згенерувати план →
         </Link>
       </EmptyState>

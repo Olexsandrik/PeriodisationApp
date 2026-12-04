@@ -24,7 +24,7 @@ export default function CoachPage() {
   if (!data.state.bundle) {
     return (
       <EmptyState title="Спочатку потрібен план">
-        <Link className="mt-3 inline-block font-semibold text-accent" href="/settings">
+        <Link className="mt-3 inline-block font-semibold text-accent" href="/onboarding">
           Згенерувати план →
         </Link>
       </EmptyState>

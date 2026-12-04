@@ -34,7 +34,7 @@ export default function TodayPage() {
   if (!data?.bundle || !data.analytics) {
     return (
       <EmptyState title="Плану ще немає">
-        <Link className="mt-3 inline-block font-semibold text-accent" href="/settings">
+        <Link className="mt-3 inline-block font-semibold text-accent" href="/onboarding">
           Заповнити профіль і згенерувати план →
         </Link>
       </EmptyState>
@@ -61,7 +61,7 @@ export default function TodayPage() {
           <p className="text-sm font-semibold text-muted">{formatHuman(today)}</p>
           <h1 className="text-[28px] leading-tight font-extrabold tracking-tight">{greeting(profile?.name ?? "")} 👋</h1>
         </div>
-        <Link href="/settings" aria-label="Профіль">
+        <Link href="/profile" aria-label="Профіль">
           <Avatar url={profile?.avatarUrl ?? null} name={profile?.name} size={48} />
         </Link>
       </header>

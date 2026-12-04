@@ -11,7 +11,7 @@ export default function Home() {
   useEffect(() => {
     getRepositories()
       .plans.getActive()
-      .then((plan) => router.replace(plan ? "/today" : "/settings"));
+      .then((plan) => router.replace(plan ? "/today" : "/onboarding"));
   }, [router]);
   return <Loading />;
 }

@@ -8,7 +8,7 @@ const ITEMS = [
   { href: "/today", label: "Сьогодні", Icon: IconToday },
   { href: "/plan", label: "План", Icon: IconPlan },
   { href: "/coach", label: "Тренер", Icon: IconCoach },
-  { href: "/settings", label: "Профіль", Icon: IconProfile },
+  { href: "/profile", label: "Профіль", Icon: IconProfile },
 ];
 
 export function BottomNav() {
@@ -21,7 +21,7 @@ export function BottomNav() {
       >
         {ITEMS.map(({ href, label, Icon }) => {
           const active =
-            pathname === href || pathname.startsWith(`${href}/`) || (href === "/today" && pathname.startsWith("/log"));
+            pathname === href || pathname.startsWith(`${href}/`) || (href === "/today" && pathname.startsWith("/log")) || (href === "/profile" && pathname.startsWith("/settings"));
           return (
             <li key={href}>
               <Link
