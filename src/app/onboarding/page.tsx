@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import { AvatarPicker } from "@/components/Avatar";
 import { ImportLocalCard } from "@/components/ImportLocalCard";
 import {
@@ -97,10 +98,33 @@ export default function OnboardingPage() {
   );
 }
 
+const DRAFT_KEY = "onboardingDraft";
+
+/** Чернетка опитування на випадок оновлення сторінки (лише на цьому пристрої, до кінця сесії браузера). */
+function readDraft(userId: string | undefined): { form: ProfileDraft; step: number } | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    const d = raw ? (JSON.parse(raw) as { userId: string; form: ProfileDraft; step: number }) : null;
+    return d && d.userId === userId ? { form: d.form, step: Math.min(d.step, STEPS.length - 1) } : null;
+  } catch {
+    return null;
+  }
+}
+
 function Wizard({ initial }: { initial: ProfileDraft }) {
   const router = useRouter();
-  const [form, setForm] = useState<ProfileDraft>(initial);
-  const [step, setStep] = useState(0);
+  const { user } = useAuth();
+  const [draft] = useState(() => readDraft(user?.id));
+  const [form, setForm] = useState<ProfileDraft>(draft?.form ?? initial);
+  const [step, setStep] = useState(draft?.step ?? 0);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId: user?.id, form, step }));
+    } catch {
+      /* приватний режим — без чернетки */
+    }
+  }, [form, step, user?.id]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set: FieldsProps["set"] = <K extends keyof Profile>(key: K, value: Profile[K]) =>
@@ -127,6 +151,9 @@ function Wizard({ initial }: { initial: ProfileDraft }) {
     try {
       const profile = await getRepositories().profile.save(form);
       await generateAndSavePlan(profile);
+      try {
+        sessionStorage.removeItem(DRAFT_KEY);
+      } catch {}
       router.replace("/today");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

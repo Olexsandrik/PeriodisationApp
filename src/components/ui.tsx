@@ -62,11 +62,13 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-const inputCls =
-  "w-full rounded-2xl border border-transparent bg-surface-2 px-4 py-3 text-text placeholder:text-muted/70 outline-none transition focus:border-accent focus:bg-surface";
+const inputBase = "w-full rounded-2xl border py-3 text-text placeholder:text-muted/70 outline-none transition focus:border-accent";
+const inputCls = cx(inputBase, "border-transparent bg-surface-2 px-4 focus:bg-surface");
 
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={cx(inputCls, props.className)} />;
+/** tone="raised" — поле на кольоровому фоні рядка (контрастна рамка, менші відступи). */
+export function Input({ tone = "default", ...props }: InputHTMLAttributes<HTMLInputElement> & { tone?: "default" | "raised" }) {
+  const base = tone === "raised" ? cx(inputBase, "border-border bg-surface px-2") : inputCls;
+  return <input {...props} className={cx(base, props.className)} />;
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {

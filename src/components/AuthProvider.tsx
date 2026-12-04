@@ -31,8 +31,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const sb = getSupabase();
-    sb.auth.getUser().then(({ data }) => {
+    sb.auth.getUser().then(async ({ data }) => {
       if (data.user) initRepositories(data.user.id);
+      // Сесія в cookies є, але сервер її не визнає (акаунт видалено, токен відкликано) —
+      // чистимо її локально, інакше proxy й клієнт перекидали б один на одного.
+      else await sb.auth.signOut({ scope: "local" }).catch(() => {});
       setUser(data.user ?? null);
       setReady(true);
     });

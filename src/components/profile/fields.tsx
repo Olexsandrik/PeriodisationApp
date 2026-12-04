@@ -82,13 +82,16 @@ function LiftInputs({ form, set, field }: FieldsProps & { field: "oneRepMaxKg" |
   return (
     <div className="space-y-2.5">
       {LIFTS.map((lift) => (
-        <label key={lift} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 py-1.5 pr-1.5 pl-4">
+        <label key={lift} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2 py-2 pr-2 pl-4">
           <LiftName lift={lift} className="font-semibold" />
-          <span className="flex items-center gap-2">
+          <span className="flex shrink-0 items-center gap-2">
             <Input
               inputMode="decimal"
+              placeholder="0"
               aria-label={`${LIFT_LABELS[lift]}: ${field === "oneRepMaxKg" ? "поточний максимум" : "ціль"}`}
-              className="tabular w-24 bg-surface text-center font-bold"
+              style={{ width: "6rem" }}
+              tone="raised"
+              className="tabular text-center text-lg font-bold"
               value={field === "oneRepMaxKg" ? form.oneRepMaxKg[lift] || "" : (form.goalKg[lift] ?? "")}
               onChange={(e) => {
                 const v = num(e.target.value);

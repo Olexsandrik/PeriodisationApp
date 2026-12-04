@@ -14,6 +14,7 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   } catch (err) {
     const { status, message } = describeApiError(err, true);
-    return Response.json({ error: message }, { status });
+    const short = status === 401 ? "Ключ недійсний або відкликаний. Перевірте, що скопіювали його повністю." : message;
+    return Response.json({ error: short }, { status });
   }
 }
