@@ -2,7 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-const ALLOWED_NEXT = ["/today", "/auth/reset", "/settings"];
+const ALLOWED_NEXT = ["/", "/today", "/auth/reset", "/settings"];
 
 function toLogin(request: NextRequest, params: Record<string, string>) {
   const to = new URL("/login", request.url);
@@ -20,8 +20,8 @@ function toLogin(request: NextRequest, params: Record<string, string>) {
  */
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
-  const nextParam = searchParams.get("next") ?? "/today";
-  const next = ALLOWED_NEXT.includes(nextParam) ? nextParam : "/today";
+  const nextParam = searchParams.get("next") ?? "/";
+  const next = ALLOWED_NEXT.includes(nextParam) ? nextParam : "/";
 
   const errorCode = searchParams.get("error_code");
   if (errorCode) return toLogin(request, { error: errorCode });

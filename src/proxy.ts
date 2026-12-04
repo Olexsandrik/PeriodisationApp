@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest) {
   }
   if (signedIn && pathname === "/login") {
     const to = request.nextUrl.clone();
-    to.pathname = "/today";
+    to.pathname = "/";
     to.search = "";
     return redirectWithCookies(to, response);
   }

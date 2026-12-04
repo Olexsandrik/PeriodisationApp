@@ -57,7 +57,8 @@ function LoginScreen() {
           setNeedsConfirm(error.code === "email_not_confirmed");
           return setError(authErrorMessage(error));
         }
-        router.replace("/today");
+        // "/" сам вирішує: є план → «Сьогодні», немає → заповнення профілю.
+        router.replace("/");
         router.refresh();
       } else if (mode === "signup") {
         if (password.length < 8) return setError("Пароль має містити щонайменше 8 символів.");
