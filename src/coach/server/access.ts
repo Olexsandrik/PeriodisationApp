@@ -1,23 +1,31 @@
 import "server-only";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createServerSupabase } from "@/lib/supabase/server";
 
-export const ACCESS_HEADER = "x-coach-code";
+export type CoachCallKind = "review" | "chat";
 
-const digest = (s: string) => createHash("sha256").update(s, "utf8").digest();
+const LIMIT_MESSAGES: Record<CoachCallKind, string> = {
+  review: "Ліміт розборів на сьогодні вичерпано (3 на день). Спробуйте завтра.",
+  chat: "Ліміт повідомлень тренеру на сьогодні вичерпано (30 на день). Спробуйте завтра.",
+};
 
 /**
- * Захист route-ів тренера кодом доступу, поки немає авторизації.
- * Повертає Response з помилкою або null, якщо доступ дозволено.
+ * Доступ до тренера: лише для користувача з активною сесією Supabase, і в межах денного ліміту.
+ * Ліміт списується атомарно в базі (consume_coach_quota), тож його не обійти з браузера.
+ * Повертає Response з помилкою або null, якщо виклик дозволено.
  */
-export function checkAccess(request: Request): Response | null {
-  const expected = process.env.COACH_ACCESS_CODE;
-  if (!expected) {
-    return Response.json({ error: "Сервер не налаштований: відсутній COACH_ACCESS_CODE." }, { status: 500 });
+export async function authorizeCoach(kind: CoachCallKind): Promise<Response | null> {
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) {
+    return Response.json({ error: "Увійдіть в акаунт, щоб користуватися тренером." }, { status: 401 });
   }
-  const provided = request.headers.get(ACCESS_HEADER) ?? "";
-  if (!provided || !timingSafeEqual(digest(provided), digest(expected))) {
-    return Response.json({ error: "Невірний код доступу." }, { status: 401 });
+  const quota = await supabase.rpc("consume_coach_quota", { kind });
+  if (quota.error) {
+    console.error("coach quota failed", quota.error);
+    return Response.json({ error: "Не вдалося перевірити ліміт. Спробуйте пізніше." }, { status: 500 });
   }
+  const q = quota.data as { allowed: boolean; remaining: number; limit: number };
+  if (!q.allowed) return Response.json({ error: LIMIT_MESSAGES[kind] }, { status: 429 });
   return null;
 }
 

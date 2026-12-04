@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { getAccessCode, setAccessCode, verifyAccessCode } from "@/coach/client";
 import { useAuth } from "@/components/AuthProvider";
 import { AvatarPicker } from "@/components/Avatar";
 import { ThemePicker } from "@/components/ThemePicker";
@@ -109,8 +108,6 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [code, setCode] = useState(getAccessCode);
-  const [codeStatus, setCodeStatus] = useState<string | null>(null);
 
   const set = <K extends keyof Profile>(key: K, value: Profile[K]) => setForm((f) => ({ ...f, [key]: value }));
   const setLiftValue = (key: "oneRepMaxKg" | "goalKg", lift: Lift, v: string) =>
@@ -158,13 +155,6 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
       await repos.profile.save({ ...current, avatarUrl });
       setMessage(avatarUrl ? "Фото оновлено." : "Фото видалено.");
     }
-  }
-
-  async function checkCode() {
-    setCodeStatus("Перевіряю…");
-    const ok = await verifyAccessCode(code).catch(() => false);
-    if (ok) setAccessCode(code);
-    setCodeStatus(ok ? "Код прийнято і збережено на цьому пристрої." : "Код не підходить.");
   }
 
   return (
@@ -320,17 +310,6 @@ function SettingsForm({ initial, firstRun }: { initial: NewEntity<Profile>; firs
             </>
           )}
         </div>
-
-        <Card className="space-y-3">
-          <h2 className="text-lg font-bold">AI-тренер</h2>
-          <Field label="Код доступу" hint="Вводиться один раз і зберігається на цьому пристрої.">
-            <Input type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
-          </Field>
-          <Button variant="secondary" disabled={!code} onClick={checkCode}>
-            Перевірити й зберегти код
-          </Button>
-          {codeStatus && <p className="text-sm text-muted">{codeStatus}</p>}
-        </Card>
 
         <AccountCard />
       </div>

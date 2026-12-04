@@ -3,25 +3,6 @@
 import type { CoachContext } from "./context";
 import type { CoachResponse } from "./schema";
 
-const STORAGE_KEY = "coachAccessCode";
-
-export function getAccessCode(): string {
-  try {
-    return localStorage.getItem(STORAGE_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-export function setAccessCode(code: string) {
-  try {
-    if (code) localStorage.setItem(STORAGE_KEY, code);
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* приватний режим — код доведеться вводити знову */
-  }
-}
-
 export class CoachRequestError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -29,11 +10,10 @@ export class CoachRequestError extends Error {
 }
 
 async function post(path: string, body: unknown): Promise<Response> {
-  const code = getAccessCode();
-  if (!code) throw new CoachRequestError("Введіть код доступу тренера в профілі.", 401);
+  // Сесія Supabase їде в cookies автоматично (той самий домен).
   const res = await fetch(path, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-coach-code": code },
+    headers: { "content-type": "application/json" },
     body: JSON.stringify(body),
   });
   if (!res.ok) {
@@ -41,11 +21,6 @@ async function post(path: string, body: unknown): Promise<Response> {
     throw new CoachRequestError(data.error ?? `Помилка ${res.status}`, res.status);
   }
   return res;
-}
-
-export async function verifyAccessCode(code: string): Promise<boolean> {
-  const res = await fetch("/api/coach/verify", { method: "POST", headers: { "x-coach-code": code } });
-  return res.ok;
 }
 
 export async function requestReview(context: CoachContext): Promise<{ response: CoachResponse; model: string }> {

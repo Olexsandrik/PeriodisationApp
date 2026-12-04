@@ -1,6 +1,6 @@
 import { AI_CONFIG } from "@/config/ai";
 import { ChatRequestSchema } from "@/coach/context";
-import { checkAccess, readJson } from "@/coach/server/access";
+import { authorizeCoach, readJson } from "@/coach/server/access";
 import { describeApiError, getAnthropic } from "@/coach/server/anthropic";
 import { buildChatMessages } from "@/coach/server/chat";
 import { baseParams } from "@/coach/server/review";
@@ -9,9 +9,6 @@ export const maxDuration = 120;
 
 /** Уточнювальний чат після розбору — з тим самим контекстом. Відповідь стрімиться як текст. */
 export async function POST(request: Request) {
-  const denied = checkAccess(request);
-  if (denied) return denied;
-
   const body = await readJson(request, AI_CONFIG.maxRequestBytes);
   if (!body.ok) return body.response;
 
@@ -19,6 +16,9 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: "Некоректні дані чату.", issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   }
+
+  const denied = await authorizeCoach("chat");
+  if (denied) return denied;
 
   const client = getAnthropic();
   const encoder = new TextEncoder();

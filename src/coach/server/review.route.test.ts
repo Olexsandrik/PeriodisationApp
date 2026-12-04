@@ -11,6 +11,16 @@ vi.mock("@/coach/server/anthropic", async (importOriginal) => {
   };
 });
 
+// Сесія та ліміт Supabase.
+const auth = { user: { id: "u1" } as { id: string } | null, quota: { allowed: true, remaining: 2, limit: 3 } };
+const rpc = vi.fn(async () => ({ data: auth.quota, error: null }));
+vi.mock("@/lib/supabase/server", () => ({
+  createServerSupabase: async () => ({
+    auth: { getUser: async () => ({ data: { user: auth.user }, error: auth.user ? null : { message: "no session" } }) },
+    rpc,
+  }),
+}));
+
 const { POST } = await import("@/app/api/coach/review/route");
 
 const goodReview = {
@@ -32,33 +42,49 @@ function toolMessage(input: unknown, stop = "tool_use") {
   };
 }
 
-function req(body: unknown, code: string | null = "secret") {
-  const headers: Record<string, string> = { "content-type": "application/json" };
-  if (code) headers["x-coach-code"] = code;
-  return new Request("http://localhost/api/coach/review", { method: "POST", headers, body: JSON.stringify(body) });
+function req(body: unknown) {
+  return new Request("http://localhost/api/coach/review", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 describe("POST /api/coach/review", () => {
   beforeEach(() => {
     create.mockReset();
-    process.env.COACH_ACCESS_CODE = "secret";
+    rpc.mockClear();
+    auth.user = { id: "u1" };
+    auth.quota = { allowed: true, remaining: 2, limit: 3 };
   });
 
-  it("401 без коду доступу і без виклику API", async () => {
-    const res = await POST(req({ context: makeCoachContext() }, null));
+  it("401 без входу і без виклику API та ліміту", async () => {
+    auth.user = null;
+    const res = await POST(req({ context: makeCoachContext() }));
     expect(res.status).toBe(401);
+    expect(create).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("429, коли денний ліміт вичерпано", async () => {
+    auth.quota = { allowed: false, remaining: 0, limit: 3 };
+    const res = await POST(req({ context: makeCoachContext() }));
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toMatch(/Ліміт/);
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("401 з неправильним кодом", async () => {
-    const res = await POST(req({ context: makeCoachContext() }, "wrong"));
-    expect(res.status).toBe(401);
-  });
-
-  it("400 на некоректний контекст", async () => {
+  it("400 на некоректний контекст — ліміт не списується", async () => {
     const res = await POST(req({ context: { foo: 1 } }));
     expect(res.status).toBe(400);
     expect(create).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("списує ліміт типу review", async () => {
+    create.mockResolvedValueOnce(toolMessage(goodReview));
+    await POST(req({ context: makeCoachContext() }));
+    expect(rpc).toHaveBeenCalledWith("consume_coach_quota", { kind: "review" });
   });
 
   it("повертає валідований розбір; параметри запиту правильні", async () => {
@@ -97,11 +123,5 @@ describe("POST /api/coach/review", () => {
     create.mockResolvedValueOnce({ model: "m", stop_reason: "refusal", content: [] });
     const res = await POST(req({ context: makeCoachContext() }));
     expect(res.status).toBe(422);
-  });
-
-  it("500, якщо COACH_ACCESS_CODE не задано", async () => {
-    delete process.env.COACH_ACCESS_CODE;
-    const res = await POST(req({ context: makeCoachContext() }));
-    expect(res.status).toBe(500);
   });
 });
