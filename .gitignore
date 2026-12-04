@@ -1,0 +1,21 @@
+# dependencies
+node_modules/
+
+# Next.js / build
+.next/
+out/
+build/
+coverage/
+
+# env (ANTHROPIC_API_KEY, COACH_ACCESS_CODE)
+.env
+.env*.local
+.env.*
+!.env.example
+
+# misc
+.DS_Store
+*.log
+*.tsbuildinfo
+next-env.d.ts
+.vercel
